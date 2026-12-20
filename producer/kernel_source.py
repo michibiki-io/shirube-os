@@ -29,6 +29,9 @@ PUBLIC_KERNEL_FIXTURES = {
     ('08ca57ee614714958ffc6aa6451e34fb96fc398001e7e16ff7fc6dbfccb94688',
      'linux-6.6.163/tools/testing/selftests/sgx/sign_key.pem'):
         '1f6566d02247dc09d4dcb542ee2399522ceebf9b435ee00fe2053aa5582541e2',
+    ('b8711627ab54b5bb81f62125a1d811b935640822151b6fa4e9e2598142e974e8',
+     'linux-6.6.166/tools/testing/selftests/sgx/sign_key.pem'):
+        '1f6566d02247dc09d4dcb542ee2399522ceebf9b435ee00fe2053aa5582541e2',
 }
 
 
@@ -58,6 +61,11 @@ def source_paths(jobs, source_lock):
         if job['name'] != 'kernel':
             if job.get('source_origin') == 'kernel.org':
                 raise ValueError('Only the kernel job can select kernel.org source')
+            if job.get('source_origin') == 'debian-security':
+                if job['name'] != 'dropbear':
+                    raise ValueError('Unexpected native Debian Security source job')
+                stream_roots.add(job['stream_patch'])
+                continue
             stream_roots.add(job['source'].split('/')[0])
             continue
         kernel = source_lock.get('kernel')

@@ -334,7 +334,7 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
         defaults=source/'data/defaults.toml'
         configure_kernel_abi(defaults,abi['version'])
         text=defaults.read_text()
-        text=text.replace('http://deb.debian.org/debian-security','http://snapshot.debian.org/archive/debian-security/20261105T000000Z/').replace('http://deb.debian.org/debian','http://snapshot.debian.org/archive/debian/20261105T000000Z/')
+        text=text.replace('http://deb.debian.org/debian-security','http://snapshot.debian.org/archive/debian-security/20261219T000000Z/').replace('http://deb.debian.org/debian','http://snapshot.debian.org/archive/debian/20261219T000000Z/')
         for url in ['https://vyos.io','https://support.vyos.io','https://vyos.dev','https://docs.vyos.io/en/latest','https://blog.vyos.io']:
             text=text.replace(url,'https://github.com/michibiki-io/shirube-os')
         for key,suffix in [('support_url','/issues'),('bugtracker_url','/issues'),('documentation_url','/tree/main/docs'),('project_news_url','/releases')]:

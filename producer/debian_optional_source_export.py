@@ -8,7 +8,7 @@ from .sources import sha256
 
 POLICIES = {
     'chardet': ('5.1.0+dfsg-2', 'd8743a4bacfdd5c133b32e4f96192a83f9f71a16fed4c928ad13b62147548c39'),
-    'openvpn': ('2.6.14-0+deb12u2', 'cf2bb6b6ecb0dbd35830b1ba269a2f9375b1c8610e3720d6ff475b61efedf98e'),
+    'openvpn': ('2.6.14-0+deb12u3', '15d2434af70bb78a50031e38e06fe4435ed2af3b63ccb931636759d696bc4aa0'),
 }
 
 

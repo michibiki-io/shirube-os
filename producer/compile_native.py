@@ -1,9 +1,11 @@
 """native compile source/export recipe. Copyright (c) 2026 michibiki.io; MIT."""
 import json
 from pathlib import Path
+import shutil
 import subprocess
 from .source_selectors import files, tracked_source_files
 from .native_stages import copy_selected, snapshot_files
+from .sources import sha256
 EXTRAS = {'native': ()}
 ROOTS = {'native': ()}
 SNAPSHOTS = {}
@@ -22,6 +24,27 @@ def export_material(stage, sources, packages, destination, architecture):
 def prepare(jobs, sources, architecture):
     from native.security_native import prepare_frr
     for job in jobs:
+        if job.get('source_origin') == 'debian-security':
+            from .debian_sources import acquire, descriptor, unpack
+            source_lock = json.loads(Path('/src/source-lock.json').read_text())
+            lock = source_lock['dropbear']
+            source = (job['name'], lock['version'])
+            subprocess.run(['apt-get', '-o', 'APT::Update::Error-Mode=any', 'update'], check=True)
+            originals = acquire([source], sources.parent/'native-debian-inputs')[source]
+            if sha256(descriptor(originals, *source)) != lock['descriptor_sha256']:
+                raise ValueError('Native Dropbear source does not match the Debian Security lock')
+            destination = sources/job['source']
+            destination.parent.mkdir(parents=True)
+            unpack(originals, *source, destination)
+            patch = sources/job['stream_patch']
+            if patch.is_symlink() or not patch.is_file() or sha256(patch) != lock['stream_pam_patch_sha256']:
+                raise ValueError('Native Dropbear PAM patch does not match the authenticated Stream input')
+            subprocess.run(['patch', '--dry-run', '--batch', '--fuzz=0', '-p1', '-i', str(patch)],
+                           cwd=destination, check=True)
+            series = destination/'debian/patches/series'
+            shutil.copyfile(patch, series.parent/patch.name)
+            with series.open('a') as order:
+                order.write(patch.name+'\n')
         if job.get('recipe') == 'frr':
             prepare_frr(Path('/src'), sources/job['source'])
 
@@ -35,7 +58,22 @@ def prepare(jobs, sources, architecture):
 
 
 def receipt(job, output, exported):
-    import shutil
+    if job.get('source_origin') == 'debian-security':
+        lock = json.loads(Path('/src/source-lock.json').read_text())
+        identity = lock['dropbear']
+        report = {
+            'snapshot': lock['debian_security_snapshot'],
+            'source': job['name'],
+            'version': identity['version'],
+            'descriptor_sha256': identity['descriptor_sha256'],
+            'stream_archive_sha256': lock['stream']['sha256'],
+            'stream_pam_patch_sha256': identity['stream_pam_patch_sha256'],
+        }
+        pam_patch = output/'source/debian/patches'/Path(job['stream_patch']).name
+        if sha256(pam_patch) != identity['stream_pam_patch_sha256']:
+            raise ValueError('Native Dropbear PAM build patch differs')
+        shutil.copyfile(pam_patch, exported/'dropbear-pam.patch')
+        (exported/'debian-security-source.json').write_text(json.dumps(report, indent=2)+'\n')
     security_component = {'frr': 'frr', 'vyos-1x': 'update-check'}.get(job.get('recipe'))
     if security_component:
         receipt = output/'source/shirube-corresponding-inputs'/('security-'+security_component)/'receipt.json'

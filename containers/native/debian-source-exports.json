@@ -1811,8 +1811,8 @@
     },
     {
       "source": "openvpn",
-      "version": "2.6.14-0+deb12u2",
-      "descriptor_sha256": "040bba014900f3ff5417c9e049a57b5d36a7e969d2f47933a9b1728e804c76a0",
+      "version": "2.6.14-0+deb12u3",
+      "descriptor_sha256": "980ae534c92404d3a1cc965fabee6b1a2417b10021eeab7c3bfa36fac30c1ea6",
       "kind": "debian-openvpn-preferred-source-without-unused-uncleared-inputs",
       "excluded": [],
       "replacements": [

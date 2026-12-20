@@ -667,3 +667,24 @@ upload 応答待ちで中断しましたが、run 44672002992 は再ビルドせ
 成果物・tag・run 履歴は変更しません。削除パスも今回と今後の累積リリース判定に
 含まれるため、workflow と復旧用コードの完全一致の control 分類は残します。
 専用テストは共通の test 分類で扱います。
+## NetBird 0.85.2 and December Bookworm maintenance
+
+- Shirube OS installs the official NetBird 0.85.2 headless Linux clients for
+  amd64 and arm64. The matching Go 1.26.10 SDK is retained for corresponding-source
+  reconstruction. The test fixture uses the matching NetBird 0.85.2 server.
+- Linux 6.6.166 uses the authenticated kernel.org archive and the retained
+  Stream recipes. The timewait lookup patch retains the acquire ordering with
+  the stable kernel's updated namespace lifetime checks. The native module ABI
+  is `6.6.166-vyos`.
+- Debian and Debian Security are pinned to `20261219T000000Z`.
+  The native Dropbear build takes the Debian Security source
+  `2022.83-1+deb12u4` and retains the authenticated Stream PAM patch. The
+  installed Dropbear must link PAM and the system libtomcrypt from
+  `1.18.2-6+deb12u1` or later.
+- The Bookworm IPsec daemon and its libraries use strongSwan
+  `5.9.8-5+deb12u7` or later. The separate Stream Python VICI package remains
+  the client for the management socket. Sites that depend on peer-supplied
+  CRLs or hash-and-URL certificate retrieval should review
+  `charon.accept_crls` and `charon.hash_and_url.allowed_urls`. Upgrade peers in
+  an existing strongSwan HA cluster together because the sync protocol version
+  changes. [Debian advisory DLA-4992-1](https://security-tracker.debian.org/tracker/DLA-4992-1).

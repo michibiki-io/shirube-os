@@ -429,6 +429,36 @@ class AssemblyHandoffTests(unittest.TestCase):
 
 
 class ContentIdentityTests(unittest.TestCase):
+    def test_downstream_scope_preserves_same_named_patches_in_every_series(self):
+        from component_fixture import component_project
+        from producer import staged_release
+        from producer.sources import sha256
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            project = component_project(root/'src', container=True)
+            first = root/'first'
+            second = root/'second'
+            versions = ('linux-6.6.163', 'linux-6.6.166')
+            for directory, order in ((first, versions), (second, reversed(versions))):
+                for version in order:
+                    patch_file = directory/version/'repository-patches.sha256'
+                    patch_file.parent.mkdir(parents=True)
+                    patch_file.write_text(version)
+
+            def clearance_scope(kernel_root):
+                with patch.object(staged_release, 'KERNEL_PATCH_ROOT', kernel_root):
+                    return staged_release.build_scope(project, 'clearance', 'amd64',
+                                                      'sha256:'+'b'*64, {'iso':'c'*64})
+
+            before = clearance_scope(first)
+            self.assertEqual(before, clearance_scope(second))
+            for version in versions:
+                member = version+'/repository-patches.sha256'
+                self.assertEqual(before['inputs']['kernel-patches/'+member], sha256(first/member))
+                (first/member).write_text('changed '+version)
+                self.assertNotEqual(before['input_id'], clearance_scope(first)['input_id'])
+                (first/member).write_text(version)
+
     def test_license_decisions_and_guest_changes_do_not_recompile_dependencies(self):
         from producer.staged import build_scope
         with tempfile.TemporaryDirectory() as temporary:

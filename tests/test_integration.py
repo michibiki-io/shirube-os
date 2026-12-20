@@ -21,8 +21,8 @@ class IntegrationTests(unittest.TestCase):
                         if key.startswith('shirube-integration@')}
         self.digest = '7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357'
         self.notice = Path('LICENSES/Module-client-original-notices/shirube-integration')/(self.digest+'.txt')
-        self.identities = {'amd64': 'f65e1e073d6690d57a23833806bba9a069c9b0931feb0aac1a25ef0013c6ffe4',
-                           'arm64': 'c9023518a77883781e78e42e8633035268e2140e359ef5931f49db102b5ab509'}
+        self.identities = {'amd64': 'a4907fb602a97150d427d1216d7ca5f64174f652ce1a15381f93724aa42748e2',
+                           'arm64': 'ad21037bcbcc80d827f7be8ba55b8667780dd3c83a163b6bef786ea2eaf206df'}
 
     def local_inputs(self, root):
         (root/'source-lock.json').write_text(json.dumps(self.lock))

@@ -4,12 +4,39 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from producer.collect import netbird_dependencies,approval_for,shared_build_inputs,vpp_source_files
 import tarfile
 import subprocess
 
 
 class ComponentInventoryTests(unittest.TestCase):
+    def test_security_packages_require_fixed_versions_and_preserve_dropbear_pam(self):
+        from producer.collect import verify_security_packages
+        lock = {'strongswan_min_version': '5.9.8-5+deb12u7', 'dropbear': {
+            'version': '2022.83-1+deb12u4', 'libtomcrypt_min_version': '1.18.2-6+deb12u1'}}
+        listing = (
+            'strongswan-charon\t5.9.8-5+deb12u7\tamd64\tstrongswan\t5.9.8-5+deb12u7\n'
+            'python3-vici\t5.9.11-2\tall\tstrongswan\t5.9.11-2\n'
+            'dropbear-bin\t2022.83-1+deb12u4\tamd64\tdropbear\t2022.83-1+deb12u4\n'
+            'libtomcrypt1\t1.18.2-6+deb12u1\tamd64\tlibtomcrypt\t1.18.2-6+deb12u1\n')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'etc').mkdir()
+            binary = root/'usr/sbin/dropbear'
+            binary.parent.mkdir(parents=True)
+            binary.touch()
+            linked = '(NEEDED) Shared library: [libtomcrypt.so.1]\n(NEEDED) Shared library: [libpam.so.0]'
+            with patch('producer.collect.subprocess.check_output', return_value=linked):
+                verify_security_packages(root, listing, lock)
+                with self.assertRaisesRegex(ValueError, 'libtomcrypt1 is below'):
+                    verify_security_packages(root, listing.replace('1.18.2-6+deb12u1', '1.18.2-6'), lock)
+                with self.assertRaisesRegex(ValueError, 'python3-vici is below'):
+                    verify_security_packages(root, listing.replace('5.9.11-2', '5.9.8-5+deb12u6'), lock)
+            with patch('producer.collect.subprocess.check_output', return_value=linked.splitlines()[0]):
+                with self.assertRaisesRegex(ValueError, 'libtomcrypt and PAM'):
+                    verify_security_packages(root, listing, lock)
+
     def test_project_recipe_binds_one_shared_archive_without_copying_it(self):
         from producer.collect import project_recipe
         from producer.sources import sha256

@@ -33,12 +33,13 @@ class IdentityTests(unittest.TestCase):
         jobs = json.loads((ROOT / 'containers/native/packages.json').read_text())['jobs']
         roots, selected = kernel.source_paths(jobs, LOCK)
         self.assertIn('vyos-build', roots)
-        self.assertNotIn('linux-6.6.163', roots)
-        self.assertEqual(selected['source_root'], 'linux-6.6.163')
+        self.assertNotIn('dropbear-debian-security', roots)
+        self.assertNotIn('linux-6.6.166', roots)
+        self.assertEqual(selected['source_root'], 'linux-6.6.166')
         self.assertEqual(kernel.build_environment(selected), {
-            'SHIRUBE_KERNEL_VERSION': '6.6.163',
-            'SHIRUBE_KERNEL_RELEASE': '6.6.163-vyos',
-            'SHIRUBE_KERNEL_PACKAGE_VERSION': '6.6.163-1',
+            'SHIRUBE_KERNEL_VERSION': '6.6.166',
+            'SHIRUBE_KERNEL_RELEASE': '6.6.166-vyos',
+            'SHIRUBE_KERNEL_PACKAGE_VERSION': '6.6.166-1',
         })
         for change in ({'source': 'linux-kernel-6.6.128/linux-6.6.128'},
                        {'source_origin': 'stream'}):
@@ -46,7 +47,7 @@ class IdentityTests(unittest.TestCase):
                 kernel.source_paths([{**jobs[-1], **change}], LOCK)
         for name in ('source_root', 'kernel_release', 'package_version'):
             with self.subTest(name=name), self.assertRaises(ValueError):
-                kernel.validate({**selected, name: selected[name].replace('6.6.163', '6.6.128')})
+                kernel.validate({**selected, name: selected[name].replace('6.6.166', '6.6.128')})
         self.assertEqual(kernel.source_paths(jobs[:-1], {'stream': LOCK['stream']})[1], None)
 
     def test_kernel_source_lock_only_invalidates_kernel_scope_and_seed_both_arches(self):
@@ -94,7 +95,7 @@ class IdentityTests(unittest.TestCase):
         copyright_file = (ROOT / 'LICENSES/Native-original-notices/linux-upstream'
                           / 'b309c172b26dc93d33be9fb4ff6a12e6f1eb5c64e63e59a4fe7ab6691b74d112.txt')
         old = ('6.6.128-1', LOCK['stream']['sha256'])
-        new = ('6.6.163-1', LOCK['kernel']['sha256'])
+        new = ('6.6.166-1', LOCK['kernel']['sha256'])
         for version, origin in (old, new):
             self.assertIs(approval_for_notice(
                 approvals, 'linux-upstream', version, origin, copyright_file, ROOT)['redistributable'], True)
@@ -147,6 +148,8 @@ class AuthenticationTests(unittest.TestCase):
 
     def miniature(self, sublevel='163'):
         lock = copy.deepcopy(LOCK['kernel'])
+        for field in ('version', 'source_root', 'kernel_release', 'package_version', 'url', 'signature_url'):
+            lock[field] = lock[field].replace('6.6.166', '6.6.163')
         paths = kernel.retained_paths(lock, self.cached)
         source, signature = paths['sha256'], paths['signature_sha256']
         root = lock['source_root']

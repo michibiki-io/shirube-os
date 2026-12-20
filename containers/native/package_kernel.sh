@@ -13,7 +13,7 @@ check_kernel_version() {
 }
 
 apply_kernel_patches() {
-    local stream=$1 series=/kernel-patches/linux-6.6.163
+    local stream=$1 series=/kernel-patches/linux-6.6.166
     local receipt=$2 patch_receipt=$3 patchfile
     local stream_series=("$stream"/*.patch)
     local repository_series=("$series"/*.patch)

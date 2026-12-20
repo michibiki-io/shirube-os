@@ -423,6 +423,30 @@ def debian_requirements(listing, produced, custom, extras):
     return result
 
 
+def verify_security_packages(rootfs, listing, source_lock):
+    minimums = {
+        'strongswan': source_lock['strongswan_min_version'],
+        'dropbear': source_lock['dropbear']['version'],
+        'libtomcrypt': source_lock['dropbear']['libtomcrypt_min_version'],
+    }
+    packages = set()
+    for line in listing.splitlines():
+        name, version, _, source, source_version = line.split('\t')
+        source = source or name
+        if source in minimums and subprocess.run(
+                ['dpkg', '--compare-versions', source_version or version, 'ge', minimums[source]],
+                check=False).returncode:
+            raise ValueError(f'Shipped {name} is below its fixed Debian source version')
+        packages.add(name)
+    if 'dropbear-bin' in packages:
+        binary = path_in_root(rootfs, 'usr/sbin/dropbear')
+        dependencies = subprocess.check_output(['readelf', '-d', str(binary)], text=True)
+        if 'libtomcrypt1' not in packages or any(not re.search(
+                r'\(NEEDED\).*\['+re.escape(library)+r'\]', dependencies)
+                for library in ('libtomcrypt.so.1', 'libpam.so.0')):
+            raise ValueError('Shipped Dropbear must link fixed libtomcrypt and PAM')
+
+
 def collect(rootfs, package_output, output, arch, version, work, *, material=None):
     rootfs,package_output,output,work=map(Path,[rootfs,package_output,output,work]);work.mkdir()
     def P(value):
@@ -436,7 +460,9 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
     subprocess.run(['apt-get','-o','Acquire::Retries=3','-o','APT::Update::Error-Mode=any','update'],check=True)
     listing=subprocess.check_output(['dpkg-query','--admindir='+str(rootfs/'var/lib/dpkg'),'-W',
         '-f=${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\n'],text=True)
-    custom={};native_preferred={};native_jobs={}
+    source_lock = json.loads(Path('/src/source-lock.json').read_text())
+    verify_security_packages(rootfs, listing, source_lock)
+    custom={};native_preferred={};native_jobs={};debian_native={}
     catalog=json.loads(Path('/src/native/packages.json').read_text())
     for job in catalog['jobs']:
         for deb in (package_output/job['name']).glob('*.deb'):
@@ -444,6 +470,8 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
             if job['name'] == 'kernel':
                 custom[name] = P('/sources') / kernel_source.RETAINED
                 native_preferred[name] = custom[name]
+            elif job.get('source_origin') == 'debian-security':
+                debian_native[name]=job['name']
             else:
                 custom[name]=(Path(material)/'native'/job['name'] if material and job['name']=='vyos-http-api-tools'
                               else P('/sources')/job['source'] if material else Path('/build-private')/job['name']/'source')
@@ -481,7 +509,6 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
     else:
         ocaml_records,ocaml_dependencies=retain_ocaml(Path('/opt/opam'),ocaml_archive,work/'ocaml',files)
     assets.append(ocaml_archive)
-    source_lock = json.loads(Path('/src/source-lock.json').read_text())
     source_identity = source_lock['stream']['sha256']
     for line in listing.splitlines():
         name,binary_version,architecture,source_name,source_version=line.split('\t')
@@ -503,7 +530,7 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
                 match=next((path for prefix,path in extras.items()
                     if name.startswith(prefix) or source_name.startswith(prefix)),None)
                 if match:source=P('/extra')/match
-            inputs=[];nested=[];debian_tree=None;debian_export=None;kernel_input=None
+            inputs=[];nested=[];debian_tree=None;debian_export=None;kernel_input=None;debian_native_input=None
             if name=='cloud-init' and matching:
                 cloud_lock=json.loads(Path('/src/source-lock.json').read_text())['cloud_init']
                 original=P('/guest-cloud-init/upstream.tar.gz')
@@ -565,6 +592,22 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
                 dsc=unpack(component,source_name,source_version,preferred)
                 debian_tree=preferred
                 origin=sha256(dsc);source=component
+                if matching and name in debian_native:
+                    job_name=debian_native[name]
+                    receipt=package_output/job_name/'debian-security-source.json'
+                    pam_patch=receipt.with_name('dropbear-pam.patch')
+                    pinned=source_lock[job_name]
+                    debian_native_input={'snapshot':source_lock['debian_security_snapshot'],
+                        'source':job_name,'version':pinned['version'],
+                        'descriptor_sha256':pinned['descriptor_sha256'],
+                        'stream_archive_sha256':source_lock['stream']['sha256'],
+                        'stream_pam_patch_sha256':pinned['stream_pam_patch_sha256']}
+                    if (json.loads(receipt.read_text())!=debian_native_input or
+                            sha256(pam_patch)!=pinned['stream_pam_patch_sha256'] or
+                            (source_name,source_version,origin)!=(job_name,pinned['version'],pinned['descriptor_sha256'])):
+                        raise ValueError('Native Debian Security source does not match its build receipt')
+                    inputs.append((receipt,'native-build/debian-security-source.json','build_inputs'))
+                    inputs.append((pam_patch,'native-build/dropbear-pam.patch','build_inputs'))
                 from .debian_source_export import prepare as prepare_debian_export
                 debian_export=prepare_debian_export(source_name,source_version,component,preferred,
                     json.loads(Path('/src/native/debian-source-exports.json').read_text()))
@@ -729,6 +772,8 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
                     for r in vpp_inputs['components']}
             if kernel_input is not None:
                 provenance = {**kernel_input, 'native_job': 'kernel'}
+            elif debian_native_input is not None:
+                provenance = {'debian_security_native_source':debian_native_input,'native_job':native_jobs[name]}
             elif preferred_root is not None:
                 provenance.update(preferred_stream_member=str(preferred_root.relative_to(P('/sources'))),
                                   native_job=native_jobs[name])
