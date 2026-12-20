@@ -8,7 +8,7 @@ Submitted upstream (not merged):
 https://lore.kernel.org/lkml/20261126-perf-string-h-v1-1-8f5c39ff30f0@arista.com/
 Message-ID: <20261126-perf-string-h-v1-1-8f5c39ff30f0@arista.com>
 Signed-off-by: Dmitry Safonov <dima@arista.com>
-[Shirube: use the exact Linux 6.6.163 diff context.]
+[Shirube: use the exact Linux 6.6.166 diff context.]
 
 --- a/tools/perf/util/jitdump.c
 +++ b/tools/perf/util/jitdump.c

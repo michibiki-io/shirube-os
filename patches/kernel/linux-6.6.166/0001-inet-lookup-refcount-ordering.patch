@@ -1,9 +1,9 @@
 From: Shirube maintainers <maintainers@michibiki.io>
-Subject: [PATCH] inet: retain acquire/release lookup ordering on Linux 6.6.163
+Subject: [PATCH] inet: retain acquire/release lookup ordering on Linux 6.6.166
 
 Rebase the ordering API and all use sites from the 6.6.128 Shirube series
 (upstream 7f8ceea0c580 and 5b5d8f351dd9, with the same 6.6 adaptations).
-Stable 6.6.163 already has the separate lifetime fix, including both
+Stable 6.6.166 already has the separate lifetime fix, including both
 unhashed lookup guards and the reqsk_put paths. Leave that logic intact.
 
 --- a/include/linux/refcount.h

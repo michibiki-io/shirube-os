@@ -433,7 +433,7 @@ def verify_security_packages(rootfs, listing, source_lock):
     for line in listing.splitlines():
         name, version, _, source, source_version = line.split('\t')
         source = source or name
-        if name != 'python3-vici' and source in minimums and subprocess.run(
+        if source in minimums and subprocess.run(
                 ['dpkg', '--compare-versions', source_version or version, 'ge', minimums[source]],
                 check=False).returncode:
             raise ValueError(f'Shipped {name} is below its fixed Debian source version')

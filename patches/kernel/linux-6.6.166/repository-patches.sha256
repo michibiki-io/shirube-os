@@ -1,2 +1,2 @@
-798b60cedeba38a32ebe52d52122694a42cc471929afa9b62c14e4c0a85db416  0001-inet-lookup-refcount-ordering.patch
-8b3051847c267be1539b18816b5bfe0173da951c26f6363f194e4f4646b2ab39  0002-perf-jitdump-use-tools-string-header.patch
+b6cedeb1d0e9c0c00fbcec2d80bed23325f9353839b573bf37136fd90b4d8d9a  0001-inet-lookup-refcount-ordering.patch
+dc7c9b2ba1ad2d4361f7c253a39cced0699ed51dd987f61eff5c71b43b0aaa9e  0002-perf-jitdump-use-tools-string-header.patch

@@ -63,6 +63,7 @@ class OptionalSourceExportTests(unittest.TestCase):
             rule=next(x for x in declarations['components'] if x['source']==source)
             self.assertEqual(exporter.policy_hash(rule),expected)
             if source == 'openvpn':
+                # Keep the diagnostic evidence for deb12u2 as a historical record.
                 preferred = 'd13c9a1fd7b6e47a1735e197f83eb01fbd45916f3a6db55b9b2ecd007ae45a6f'
             else:
                 proof=json.loads((root/('docs/evidence/diagnostic-debian-'+source+'-preferred-source-export.json')).read_text())

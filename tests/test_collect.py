@@ -17,7 +17,7 @@ class ComponentInventoryTests(unittest.TestCase):
             'version': '2022.83-1+deb12u4', 'libtomcrypt_min_version': '1.18.2-6+deb12u1'}}
         listing = (
             'strongswan-charon\t5.9.8-5+deb12u7\tamd64\tstrongswan\t5.9.8-5+deb12u7\n'
-            'python3-vici\t5.9.8-1\tall\tstrongswan\t5.9.8-1\n'
+            'python3-vici\t5.9.11-2\tall\tstrongswan\t5.9.11-2\n'
             'dropbear-bin\t2022.83-1+deb12u4\tamd64\tdropbear\t2022.83-1+deb12u4\n'
             'libtomcrypt1\t1.18.2-6+deb12u1\tamd64\tlibtomcrypt\t1.18.2-6+deb12u1\n')
         with tempfile.TemporaryDirectory() as directory:
@@ -31,6 +31,8 @@ class ComponentInventoryTests(unittest.TestCase):
                 verify_security_packages(root, listing, lock)
                 with self.assertRaisesRegex(ValueError, 'libtomcrypt1 is below'):
                     verify_security_packages(root, listing.replace('1.18.2-6+deb12u1', '1.18.2-6'), lock)
+                with self.assertRaisesRegex(ValueError, 'python3-vici is below'):
+                    verify_security_packages(root, listing.replace('5.9.11-2', '5.9.8-5+deb12u6'), lock)
             with patch('producer.collect.subprocess.check_output', return_value=linked.splitlines()[0]):
                 with self.assertRaisesRegex(ValueError, 'libtomcrypt and PAM'):
                     verify_security_packages(root, listing, lock)
