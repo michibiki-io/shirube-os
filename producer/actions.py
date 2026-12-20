@@ -273,7 +273,12 @@ def publication_plan(paths, commit, previous_commit, consumers):
     cumulative, commits, accumulated = None, [], None
     if previous_commit or trigger['publication'] == 'publish':
         if previous_commit:
-            subprocess.run(['git', 'merge-base', '--is-ancestor', previous_commit, commit], check=True)
+            try:
+                subprocess.run(['git', 'merge-base', '--is-ancestor', previous_commit, commit], check=True)
+            except subprocess.CalledProcessError as error:
+                if error.returncode != 1:
+                    raise
+                raise ValueError('Release target is older than or diverges from the highest published version') from None
         cumulative, commits = cumulative_history(previous_commit+'..'+commit if previous_commit else commit)
         effective_paths = sorted(set(paths) | set(cumulative))
         accumulated = {'baseline': previous_commit, **release_plan.classify(effective_paths, consumers)}

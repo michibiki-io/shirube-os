@@ -137,9 +137,9 @@ class CumulativeReleaseTests(unittest.TestCase):
                     actions.resolve()
                     self.assertEqual(outputs.call_args.args[0]['version'], draft['tag_name'])
                 records.append(newest)
-                with self.assertRaises(subprocess.CalledProcessError):
+                with self.assertRaisesRegex(ValueError, 'older than or diverges'):
                     actions.require_product_event()
-                with self.assertRaises(subprocess.CalledProcessError):
+                with self.assertRaisesRegex(ValueError, 'older than or diverges'):
                     actions.resolve()
                 records[1] = dict(draft, draft=False)
                 with patch.object(actions, 'verify_published') as verify:

@@ -244,7 +244,9 @@ The commit-wide `git archive` includes docs and tests in corresponding sources.
 On the first repair merge, confirm the push run starts and the plan for its
 exact SHA includes the outstanding product changes from #57. Verify both
 candidate sets, aggregate validation, the Actions artifact and the published
-tag after the ordinary release completes. If a commit message or a platform
+tag after the ordinary release completes. If admission fails because GitHub's
+merge metadata has not settled, rerun the failed jobs in that run to fetch it
+again for the same source. If a commit message or a platform
 condition skipped the push workflow, the next eligible main merge includes
 those pending changes. The blocked #28 run retains its original workflow.
 
@@ -293,6 +295,7 @@ publish が skip しても、必須の候補検証が失敗した run は成功�
 文書と試験は `project-source.tar` の対応ソースに含まれます。
 修正マージ後は push で起動することと、その SHA の計画に #57 の製品変更が含まれることを確認します。
 通常のリリースが完了したら、両方の候補、集約検証、Actions の成果物、公開タグを確認します。
+GitHub のマージ情報の反映待ちで事前判定が失敗した場合は、その実行の失敗ジョブを再実行し、同じソースの情報を取得し直します。
 コミットメッセージなどで push の実行が省略された場合は、次の適格な main マージで未公開変更を回収します。
 失敗した #28 を再実行しても、その実行には当時のワークフローが使われます。
 
