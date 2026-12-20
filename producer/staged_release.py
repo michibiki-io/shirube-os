@@ -17,6 +17,7 @@ DEPENDENCIES.update(kernel=('vpp',), integration=('native', 'vpp'),
                     iso=(*COMPILE_STAGES, 'integration'),
                     clearance=('iso',), guests=('clearance',))
 STAGES = tuple(DEPENDENCIES)
+KERNEL_PATCH_ROOT = Path('/kernel-patches')
 
 
 def validate_discard_inputs(stage, directory, output, cache=None, *, protected_paths=()):
@@ -61,10 +62,14 @@ def build_scope(project, stage, architecture, compiler, dependencies):
     # All producer code is relevant to source/security export contracts. This
     # deliberately invalidates on contract changes, but not on docs/commit IDs.
     paths += list((project / 'producer').rglob('*.py'))
-    for directory in (project / 'patches', project / 'vyos-patches', project / 'nmap-patches', Path('/kernel-patches')):
+    for directory in (project / 'patches', project / 'vyos-patches', project / 'nmap-patches'):
         if directory.is_dir(): paths += [p for p in directory.rglob('*') if p.is_file()]
-    inputs = {str(p.relative_to(project)) if p.is_relative_to(project) else 'kernel-patches/'+p.name: sha256(p)
-              for p in paths}
+    inputs = {p.relative_to(project).as_posix(): sha256(p) for p in paths}
+    # Different kernel series retain files with the same basename.
+    for patch in KERNEL_PATCH_ROOT.rglob('*'):
+        if patch.is_file():
+            relative = patch.relative_to(KERNEL_PATCH_ROOT).as_posix()
+            inputs['kernel-patches/'+relative] = sha256(patch)
     return scope(stage, architecture, inputs, compiler, dependencies)
 
 
