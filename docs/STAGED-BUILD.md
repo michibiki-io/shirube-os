@@ -198,7 +198,7 @@ host state or publication credentials.
 
 Cold compiler production omits cache-from and sets no-cache; cold stage jobs
 skip Actions cache restore and start with empty cache directories.
-Eligible, non-no-op `pull_request_target` Releases automatically attempt shared
+Eligible, non-no-op protected-main push Releases automatically attempt shared
 main cache population after the existing resolution/reservation gates. Release
 and validation callers default to literal GitHub `cache-mode: read`. Release's
 build caller explicitly uses `write`. Validation uses mutually exclusive callers:
@@ -215,8 +215,11 @@ unsupported-key suppression; other lint checks remain enabled.
 The reusable workflow independently admits the caller with no checkout or project
 imports; every build job depends on it. Its `cache-write` output controls every
 BuildKit export and stage save. Release writes require `michibiki-io/shirube-os`,
-main ref, closed/merged main PR, matching base repository and exact event merge
-SHA. A queued merge SHA need not equal `github.sha` or the later main tip.
+the protected main ref, the exact release workflow and push before/after SHAs,
+and the PR number admitted by the read-only release job. The after SHA equals
+`github.sha` and does not follow a later main tip.
+The historical `pull_request_target` PR-head binding is retained only for reading
+legacy kernel cache receipts. Current release receipts use the exact push SHA.
 Optional main dispatch writes require source exactly equal to `github.sha`;
 the resolver checks this in inline shell before repository Python. PR validation,
 fork repositories and non-main dispatches cannot populate shared main caches.
@@ -242,7 +245,10 @@ admission、kernel、integration、iso、clearance、guestsは明示的にread�
 ジョブ指定はworkflow既定値を上書きします。呼び出し元の明示的な上限を超える要求は、
 保存stepの条件に関係なく検証エラーになります。
 inline admissionはcheckout前にイベントと正確なソースを検証し、すべてのexportとsaveを制御します。
-Releaseはイベントのmerge SHAを使い、待機中に進んだmain先端との一致は求めません。
+Release は保護された main の push 前後の SHA と検証済みの PR 番号を照合します。
+push 後の SHA は `github.sha` と一致し、待機中に進んだ main 先端は参照しません。
+旧 `pull_request_target` の PR head 照合は過去のカーネルキャッシュの読み取りに使います。
+現行の証跡は push の SHA を使います。
 手動main検証は`github.sha`との一致が必要で、PR、fork、feature dispatchはreadに制限します。
 
 GitHubのread/writeはアクセス権限で、`inputs.cache-mode`のcold/warmとは別です。
@@ -538,7 +544,7 @@ in addition to compiler caches. Quota and eviction can prevent durable reuse.
 Per import, free disk must cover the ZIP, tar, unpacked payload, metadata and
 512 MiB margin; scratch is cleaned on failure and success. No cache deletion or
 capacity purchase is performed. For component imports, `GH_TOKEN` exists only in the five host import steps,
-which remain gated by writer admission, `pull_request_target`, warm mode and an
+which remain gated by release push writer admission, warm mode and an
 outer-cache miss. Product Release and validation callers supply `actions: read`;
 `native`/`vpp`/`kea`/`salt`/`runtime` and kernel inherit that cap. Compiler/admission
 and other jobs explicitly keep `contents: read`. In validation contexts the five
@@ -578,7 +584,7 @@ quotaやevictionで保存と保持が制限される場合があります。
 各取り込みではZIP、tar、展開payload、metadata、512 MiBの余裕を確保します。
 cache削除や容量購入は行いません。
 component import の token は5つの host step だけに渡します。
-各 step は既存の writer admission、`pull_request_target`、warm、外側 cache miss の条件で制御します。
+各 step は main の push を検証した release writer、warm、外側 cache miss の条件で制御します。
 Release と validation caller は `actions: read` を渡し、5つの component job と kernel が継承します。
 compiler、admission、その他の job は明示的な `contents: read` を維持します。
 validation では component の token step は無効です。
@@ -1043,21 +1049,15 @@ starts nothing; the next relevant merge, necessary trusted build or manual warm
 operation can repair it. There is no timer, retry controller, dispatch bridge,
 actions-write permission or mutable cross-run ledger.
 
-Relevance uses the complete paginated merged-PR file inventory already validated
-by this run's resolve job, including both rename paths and deletions. Its release
-plan artifact binds repository, PR, merged source, original base/head, file and commit counts, run
-and attempt. The planner checks that binding against the event. The before graph
-comes from the merged source’s first parent and original PR head merge base;
-for an unrewritten linear fast-forward it precedes the complete PR commit count.
-The event base may already name the merged tip. The after graph uses the exact
-merged source. This covers merge, squash and multi-commit rebase merges, including
-an earlier relevant commit followed by docs-only changes. Missing original Git
-objects are fetched by exact SHA from the canonical origin, never by PR branch.
-Missing or malformed inventory, unavailable objects or invalid graphs produce
-visible `pending-unknown` without a coverage lookup or compilation.
-Measured: merge, squash, rebase and fast-forward handling passes local tiny Git
-fixtures. Actual GitHub merges, hosted artifact retrieval, exact original-head
-SHA fetch and object retention remain NOT_RUN; these fixtures are not hosted evidence.
+Relevance uses the same-run, same-attempt complete PR file inventory, including
+rename origins and deletions. The planner checks the PR, counts, repository and
+push before/after SHAs against GitHub evidence. The before graph uses the
+verified push before SHA. The after graph uses the exact checked-out source.
+This also covers relevant changes early in a multi-commit rebase. Missing or
+invalid evidence yields `pending-unknown`. If resolve ran in an earlier attempt,
+the retry retains that status unless the current attempt produces its own
+inventory. Local fixtures exercise the binding. Hosted push and artifact
+acceptance require a merge on the protected repository.
 
 For manual recovery use **Run workflow → main → cache-mode warm**, with
 `architectures` defaulting to `amd64,arm64`. Warm ensures selected coverage and
@@ -1216,19 +1216,11 @@ kernel/VPP/compiler 入力と seed orchestration の変更（bootstrap を含む
 無関係な component や docs/tests だけの変更では生成しません。
 必要な full build があればその既存処理から保存し、失敗後に別 chain を起動しません。
 
-関連性は、この run の resolve が全ページを取得・検証した merged PR の変更一覧で判定します。
-rename の新旧パスと削除を含み、release plan artifact の repository、PR、merged source、
-元の base/head、変更ファイル数、commit 数、run、attempt を event と照合します。
-変更前 graph は merged source の第1親と元の PR head の共通祖先から読みます。
-書換えのない線形 fast-forward では、PR 全 commit より前の graph を使います。
-event の base が merge 後の tip でも判定でき、変更後 graph は固定 merged source から読みます。
-merge、squash、複数 commit の rebase に対応し、最後が docs の変更でも先行する関連変更を見落としません。
-不足する Git object は canonical origin から固定 SHA で取得し、PR branch は参照しません。
-一覧の欠落や不正、object の取得失敗、graph の不正は coverage の取得やコンパイルをせず、
-pending-unknown として表示します。
-実測済みなのは小さなローカル Git fixture による merge・squash・rebase・fast-forward の判定です。
-実 GitHub merge、hosted artifact 取得、元 head の SHA 指定 fetch と object 保持は NOT_RUN で、
-ローカル fixture は hosted 動作の証跡ではありません。
+関連性は、同一実行・同一試行の PR 変更一覧で判定します。改名の両側と削除を含みます。
+PR と件数、リポジトリ、push 前後の SHA を照合し、変更前グラフは検証済みの push 前の SHA、
+変更後グラフはチェックアウトした SHA から取得します。複数コミットをリベースした場合も、
+先行するコミットの変更を含みます。同じ試行の証拠が欠けている場合は `pending-unknown` とします。
+ローカルの試験でこの対応を確認します。実際の起動と成果物の取得は正規リポジトリのマージ後に確認します。
 
 Release、手動 seed、main full validation は共通の top-level `shirube-os-release` queue を取得します。
 queue は max、取消なしとし、PR/feature は別 group に分離します。

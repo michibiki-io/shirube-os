@@ -9,6 +9,8 @@ import unittest
 from unittest.mock import patch
 from producer import actions, release_plan as policy
 
+from tests.release_push_fixture import resolve_fixture
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -151,23 +153,23 @@ class ResolutionTests(unittest.TestCase):
             'changed_files':1,'merge_commit_sha':'a'*40,'base':{'ref':'main'}}}
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.file=Path(self.tmp.name)/'event';self.file.write_text(json.dumps(self.event))
-        self.env={'GITHUB_EVENT_PATH':str(self.file),'GITHUB_EVENT_NAME':'pull_request_target',
-                  'SHIRUBE_PUBLICATION_DECISION':'publish', 'SHIRUBE_PLAN_DIRECTORY':self.tmp.name,'SHIRUBE_SOURCE_COMMIT':'a'*40}
+        self.env={'SHIRUBE_VERSION':'v2026.03.0','SHIRUBE_PUBLICATION_DECISION':'publish', 'SHIRUBE_PLAN_DIRECTORY':self.tmp.name,'SHIRUBE_SOURCE_COMMIT':'a'*40}
 
-    def test_none_hold_and_control_never_query_or_allocate_even_on_retry(self):
+    def test_none_hold_and_control_never_allocate_even_on_retry(self):
         for path,expected in [('docs/new.md','none'),('tests/test_new.py','none'),
                 ('producer/actions.py','none'),('containers/native/Dockerfile','none'),('new-root','hold')]:
             for attempt in ['1','2']:
-                with self.subTest(path=path,attempt=attempt), patch.dict(os.environ,{**self.env,'GITHUB_RUN_ATTEMPT':attempt}), \
+                with self.subTest(path=path,attempt=attempt), resolve_fixture(self.file, **self.env, GITHUB_RUN_ATTEMPT=attempt), \
                     patch.object(actions,'gh',return_value=[[{'filename':path,'status':'modified'}]]) as gh, \
                     patch.object(actions,'identity') as identity, patch.object(actions,'dependency_evidence',return_value={}), \
-                    patch.object(actions,'emit') as emit, patch.object(actions,'releases') as releases, \
+                    patch.object(actions,'emit') as emit, patch.object(actions,'releases',return_value=[]) as releases, \
                     patch.object(actions,'next_version') as version, patch.object(actions,'integration_preflight') as preflight:
                     actions.resolve()
                     self.assertEqual(emit.call_args.args[0]['publication'],expected)
                     self.assertEqual(emit.call_args.args[0]['version'],'v2026.03.0')
                     identity.assert_called_once_with('a'*40)
-                    for side_effect in [releases,version,preflight]: side_effect.assert_not_called()
+                    releases.assert_called_once_with()
+                    for side_effect in [version,preflight]: side_effect.assert_not_called()
                     self.assertEqual(gh.call_count,1)
                     plan=json.loads((Path(self.tmp.name)/'plan.json').read_text())
                     self.assertEqual(plan['seed_trigger']['pages'], [[{'filename':path,'status':'modified'}]])
@@ -176,7 +178,7 @@ class ResolutionTests(unittest.TestCase):
                     self.assertTrue(plan['candidate_only']);self.assertEqual(plan['gates']['publication'],'skipped-not-required')
 
     def test_cumulative_unknown_blocks_before_version_allocation(self):
-        with patch.dict(os.environ,self.env), patch.object(actions,'identity'), \
+        with resolve_fixture(self.file, **self.env), patch.object(actions,'identity'), \
              patch.object(actions,'dependency_evidence',return_value={}),patch.object(actions,'emit') as emit, \
              patch.object(actions,'gh',return_value=[[{'filename':'guest/product','status':'modified'}]]) as gh, \
              patch.object(actions,'releases',return_value=[]), \
@@ -188,18 +190,18 @@ class ResolutionTests(unittest.TestCase):
             version.assert_not_called();preflight.assert_not_called();self.assertEqual(gh.call_count,1)
             self.assertEqual(json.loads((Path(self.tmp.name)/'plan.json').read_text())['reason'],'cumulative-unknown-role')
 
-    def test_each_mutation_entry_rejects_candidate_without_release_query(self):
+    def test_each_mutation_entry_rejects_candidate_without_a_reserved_release(self):
         self.env.update(SHIRUBE_VERSION='v2026.03.0',SHIRUBE_ARCHITECTURE='amd64')
         for path in ['containers/native/Dockerfile','unknown-root','docs/new.md']:
             for command in [actions.stage,actions.publish,actions.promote]:
-                with self.subTest(path=path,command=command.__name__),patch.dict(os.environ,self.env), \
+                with self.subTest(path=path,command=command.__name__),resolve_fixture(self.file, **self.env), \
                     patch.object(actions,'identity'),patch.object(actions,'gh',return_value=[[{'filename':path,'status':'modified'}]]) as gh, \
-                    patch.object(actions,'releases') as releases:
-                    with self.assertRaisesRegex(ValueError,'cannot enter'): command()
-                    releases.assert_not_called();self.assertEqual(gh.call_count,1)
+                    patch.object(actions,'releases',return_value=[]) as releases:
+                    with self.assertRaisesRegex(ValueError,'not reserved'): command()
+                    releases.assert_called_once_with();self.assertEqual(gh.call_count,1)
 
     def test_invalid_event_cannot_use_product_path_to_authorize_mutation(self):
-        with patch.dict(os.environ,{**self.env,'GITHUB_EVENT_NAME':'push'}),patch.object(actions,'gh') as gh:
+        with patch.dict(os.environ,{**self.env,'GITHUB_EVENT_NAME':'pull_request','GITHUB_EVENT_PATH':str(self.file)}),patch.object(actions,'gh') as gh:
             with self.assertRaisesRegex(ValueError,'event required'):actions.require_product_event()
             gh.assert_not_called()
 
@@ -225,7 +227,7 @@ class HistoryTests(unittest.TestCase):
                 paths,commits=actions.cumulative_history(base+'..'+head)
                 self.assertEqual(paths,['guest/product']);self.assertEqual(len(commits),3)
                 self.assertTrue(all('Change roles: product' in c['message'] for c in commits))
-                identities=actions.dependency_evidence(paths,head)
+                identities=actions.dependency_evidence(paths,head,base)
                 self.assertNotEqual(identities['guest/product']['before'],identities['guest/product']['after'])
             finally:os.chdir(cwd)
 
@@ -299,7 +301,7 @@ class HistoryTests(unittest.TestCase):
         self.assertIn('candidate-validation:',text);self.assertIn('candidate-check:',text)
         self.assertIn('needs: [resolve, build, candidate-validation, seed-plan, kernel-seed, candidate-check, stage, publish]',text)
         inline=(ROOT/'.github/workflows/staged-candidate.yml').read_text()
-        self.assertIn("and os.environ['PURPOSE'] == 'release'",inline)
+        self.assertIn("write = os.environ['PURPOSE'] == 'release'",inline)
 
 class CandidateAggregateTests(unittest.TestCase):
     def test_same_run_architecture_validation_and_aggregate_are_both_required(self):
@@ -340,7 +342,7 @@ class CandidateAggregateTests(unittest.TestCase):
                 gh.assert_not_called()
 
 class DeferredProductTests(unittest.TestCase):
-    def test_none_hold_taxonomy_then_product_keeps_history_without_version_churn(self):
+    def test_pending_product_publishes_when_taxonomy_resolves_the_cumulative_hold(self):
         """Real Git history, mocked remote effects; never builds or creates a Release."""
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/'checkout';root.mkdir();event_file=Path(tmp)/'event'
@@ -370,7 +372,7 @@ class DeferredProductTests(unittest.TestCase):
                 event_file.write_text(json.dumps({'action':'closed','number':1,'pull_request':{
                     'merged':True,'changed_files':1,'commits':1,'merge_commit_sha':sha,
                     'base':{'ref':'main','sha':base},'head':{'sha':sha}}}))
-                with patch.object(actions,'emit') as output:actions.resolve()
+                with resolve_fixture(event_file), patch.object(actions,'emit') as output:actions.resolve()
                 return output.call_args.args[0]
             real_git=actions.git
             def published_git(*args):
@@ -378,7 +380,7 @@ class DeferredProductTests(unittest.TestCase):
             cwd=Path.cwd()
             try:
                 os.chdir(root)
-                with patch.object(actions,'git',side_effect=published_git), patch.dict(os.environ,{'GITHUB_EVENT_PATH':str(event_file),'GITHUB_EVENT_NAME':'pull_request_target'}), \
+                with patch.object(actions,'git',side_effect=published_git), \
                         patch.object(actions,'gh',side_effect=api),patch.object(actions,'releases',side_effect=releases), \
                         patch.object(actions,'integration_preflight'),patch.object(actions,'save_plan') as plans:
                     infra=resolve('containers/native/Dockerfile','infra','compiler infrastructure')
@@ -386,20 +388,17 @@ class DeferredProductTests(unittest.TestCase):
                     self.assertEqual((infra['publication'],held['publication']),('none','hold'))
                     self.assertEqual(infra['automatic-execution'],'focused')
                     self.assertEqual(held['automatic-execution'],'candidate')
-                    self.assertEqual(queries,[]);self.assertEqual(created,[])
+                    self.assertEqual(len(queries),2);self.assertEqual(created,[])
                     product=resolve('guest/product','fix','product fix deferred')
                     self.assertEqual(product['publication'],'hold');self.assertEqual(created,[])
                     original_role=policy.role
                     def extended(path,consumers=()):
                         return 'build' if path=='unclassified-input' else original_role(path,consumers)
                     with patch.object(policy,'role',side_effect=extended):
-                        count=len(queries)
-                        taxonomy=resolve('producer/release_plan.py','reviewed role extension','classify deferred input')
-                        self.assertEqual(taxonomy['publication'],'none');self.assertEqual(len(queries),count)
-                        final=resolve('guest/product','final fix','publish product')
+                        final=resolve('producer/release_plan.py','reviewed role extension','classify deferred input')
                     self.assertEqual(final['version'],'v2026.03.1');self.assertEqual(created,['v2026.03.1'])
                     for message in ['compiler infrastructure','deferred input','product fix deferred',
-                                    'classify deferred input','publish product']:
+                                    'classify deferred input']:
                         self.assertIn(message,notes[0])
                     self.assertIn('Change roles: build',notes[0]);self.assertEqual(final['publication'],'publish')
                     fresh=plans.call_args.args[0]

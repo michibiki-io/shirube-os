@@ -11,13 +11,14 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from producer import kernel_seed as seed
+from producer import actions, kernel_seed as seed
 from producer import release_plan
 from scripts import kernel_compile_cache as host
 from scripts import kernel_seed_plan as planner
 from tests import test_kernel_compile_cache as kernel_tests
 from tests.test_workflow_cache_ci import workflow, expression_value
 from tests.component_fixture import component_project
+from tests.release_push_fixture import merged_pr, push
 
 
 def measurements(arch):
@@ -37,9 +38,9 @@ class IndexedRemote:
                             source_ref='refs/heads/main', coverage_key=key, measured=measurements(arch))
         if event == 'workflow_dispatch':
             self.receipt.pop('source_pr')
-            self.run.update(head_sha='a'*40, head_branch='main')
-            self.job['head_sha'] = 'a'*40
-            self.export['workflow_run']['head_sha'] = 'a'*40
+        self.run.update(head_sha='a'*40, head_branch='main')
+        self.job['head_sha'] = 'a'*40
+        self.export['workflow_run']['head_sha'] = 'a'*40
         self.export.update(id=4, name=host.export_name(arch, 1))
         self.index = copy.deepcopy(self.export)
         self.index.update(id=5, name=host.index_name(arch, key), created_at='2026-01-01T02:01:00Z')
@@ -94,7 +95,7 @@ class IndexTests(unittest.TestCase):
                     # No current-main query, fake PR for dispatch or large export probe.
                     self.assertFalse(any('main' in p for p in remote.calls))
                     self.assertEqual(any(p.startswith('pulls/') for p in remote.calls),
-                                     host.PRODUCER_KINDS[kind][1] == 'pull_request_target')
+                                     host.PRODUCER_KINDS[kind][1] == 'push')
                     with tempfile.TemporaryDirectory() as temp:
                         self.assertEqual(host.import_cache(remote, Path(temp), arch, remote.key), 'RESTORED_TRUSTED_ARTIFACT')
                         self.assertEqual((Path(temp)/'seed.tar').read_bytes(), remote.payload)
@@ -252,13 +253,11 @@ class InputAndDecisionTests(unittest.TestCase):
 class AdmissionAndQueueTests(unittest.TestCase):
     def invoke(self,kind,arch='amd64,arm64',mode='warm',override=None):
         filename,event,prefix=host.PRODUCER_KINDS[kind]
-        repo=dict(full_name=host.REPO,id=host.REPO_ID)
-        data=dict(repository=repo,action='closed',pull_request=dict(number=40,state='closed',merged=True,
-                  merge_commit_sha='a'*40,base=dict(ref='main',repo=repo)))
-        env=dict(SOURCE_COMMIT='a'*40,CACHE_MODE=mode,PURPOSE='seed' if 'seed' in kind else 'release' if kind=='build' else 'validation',
-                 PRODUCER_KIND=kind,ARCHITECTURES=arch,GITHUB_REPOSITORY=host.REPO,GITHUB_EVENT_NAME=event,
-                 GITHUB_REF='refs/heads/main',GITHUB_SHA='a'*40,GITHUB_WORKFLOW_SHA='a'*40,
-                 GITHUB_WORKFLOW_REF=host.REPO+'/.github/workflows/'+filename+'@refs/heads/main')
+        env, data = push(number=2)
+        env.update(SOURCE_COMMIT='a'*40, CACHE_MODE=mode,
+                   PURPOSE='seed' if 'seed' in kind else 'release' if kind=='build' else 'validation',
+                   PRODUCER_KIND=kind, ARCHITECTURES=arch, SOURCE_PR='2', GITHUB_EVENT_NAME=event,
+                   GITHUB_WORKFLOW_REF=host.REPO+'/.github/workflows/'+filename+'@refs/heads/main')
         env.update(override or {})
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);(root/'event').write_text(json.dumps(data))
@@ -407,10 +406,6 @@ class IndexCLITests(unittest.TestCase):
 
     def context(self, remote):
         _, _, env, event = AdmissionAndQueueTests().invoke(remote.kind)
-        if remote.run['event'] == 'pull_request_target':
-            event['pull_request'].update(remote.pr, number=remote.receipt['source_pr'])
-            self.assertNotEqual(remote.run['head_sha'], remote.receipt['source_commit'])
-            self.assertEqual(env['GITHUB_SHA'], remote.receipt['source_commit'])
         return env, event
 
     def test_all_five_kinds_both_arches_publish_with_exact_event_run_identity(self):
@@ -435,16 +430,30 @@ class IndexCLITests(unittest.TestCase):
                     if mutation == 'entries': remote.receipt['measured']['export']['entries'] = 0
                     self.invoke(remote, env, event, reject=True)
 
-    def test_merged_head_cannot_be_replaced_by_source_or_missing_event_head(self):
+    def test_push_artifact_cannot_use_the_old_pr_head_or_another_push(self):
         for kind in ('build', 'candidate-validation', 'automatic-seed'):
-            for mutation in ('source-as-head', 'event-head', 'missing-event-head'):
+            for mutation in ('pr-head', 'other-push', 'missing-after', 'other-pr'):
                 with self.subTest(kind=kind, mutation=mutation):
                     remote = IndexedRemote(kind)
                     env, event = self.context(remote)
-                    if mutation == 'source-as-head': remote.export['workflow_run']['head_sha'] = env['GITHUB_SHA']
-                    if mutation == 'event-head': event['pull_request']['head']['sha'] = 'c'*40
-                    if mutation == 'missing-event-head': event['pull_request'].pop('head')
+                    if mutation == 'pr-head': remote.export['workflow_run']['head_sha'] = remote.pr['head']['sha']
+                    if mutation == 'other-push': event['after'] = 'c'*40
+                    if mutation == 'missing-after': event.pop('after')
+                    if mutation == 'other-pr': env['SHIRUBE_RELEASE_PR'] = '9'
                     self.invoke(remote, env, event, reject=True)
+
+    def test_legacy_release_index_keeps_original_pr_head_identity(self):
+        remote = IndexedRemote('build')
+        old_head = remote.pr['head']['sha']
+        remote.run.update(event=host.LEGACY_RELEASE_EVENT, head_sha=old_head,
+                          head_branch=remote.pr['head']['ref'])
+        remote.job['head_sha'] = old_head
+        remote.export['workflow_run']['head_sha'] = old_head
+        remote.index['workflow_run']['head_sha'] = old_head
+        remote.refresh()
+        self.assertEqual(host.find_index(remote, remote.arch, remote.key)[0], 'covered')
+        remote.run['event'] = 'push'
+        self.assertEqual(host.find_index(remote, remote.arch, remote.key)[0], 'unknown')
 
     def test_dispatch_source_sha_and_workflow_sha_must_all_match(self):
         for kind in ('manual-seed', 'validate-main'):
@@ -574,17 +583,16 @@ class MergedInventoryCLITests(unittest.TestCase):
             self.git('checkout', 'main'); self.git('merge', '--ff-only', 'feature')
         self.merged = self.git('rev-parse', 'HEAD')
         self.git('remote', 'add', 'origin', str(self.source))
-        _, _, self.env, self.event = AdmissionAndQueueTests().invoke('automatic-seed')
-        self.event['pull_request'].update(number=40, merge_commit_sha=self.merged,
-            changed_files=len(self.pages[0]), commits=2, head=dict(sha=self.head))
-        self.event['pull_request']['base']['sha'] = self.main_before
-        self.env.update(GITHUB_SHA=self.merged, GITHUB_WORKFLOW_SHA=self.merged,
-                        GITHUB_RUN_ID='10', GITHUB_RUN_ATTEMPT='2', KERNEL_CACHE_WRITE='true')
-        pr = self.event['pull_request']
+        self.env, self.event = push(self.merged, self.main_before, number=40)
+        self.pr = merged_pr(self.merged, self.main_before, self.head, number=40,
+                            changed_files=len(self.pages[0]), commits=2)
+        self.env.update(PRODUCER_KIND='automatic-seed', GITHUB_RUN_ID='10',
+                        GITHUB_RUN_ATTEMPT='2', KERNEL_CACHE_WRITE='true')
         self.record = dict(source_commit=self.merged, run_id='10', run_attempt='2',
             seed_trigger=dict(schema_version=1, repository=self.event['repository'],
                 pr_number=40, source_commit=self.merged, base_commit=self.main_before,
-                head_commit=self.head, changed_files=pr['changed_files'], commits=2, pages=self.pages))
+                before_commit=self.main_before, head_commit=self.head,
+                changed_files=self.pr['changed_files'], commits=2, pages=self.pages))
 
     def invoke(self, record=True, full=False):
         event_path = self.root/'event.json'; event_path.write_text(json.dumps(self.event))
@@ -599,6 +607,7 @@ class MergedInventoryCLITests(unittest.TestCase):
                 '--release-plan', str(inventory_path), '--output', str(output)]
         if full: argv.append('--full-planned')
         with patch.dict(os.environ, env, clear=True), patch.object(planner.sys, 'argv', argv), \
+             patch.object(actions, 'gh', return_value=self.pr), \
              patch.object(planner, 'API', return_value=None), \
              patch.object(planner, 'find_index', return_value=('missing', None)) as probe:
             planner.main()
@@ -614,14 +623,15 @@ class MergedInventoryCLITests(unittest.TestCase):
                    SHIRUBE_PLAN_DIRECTORY=str(directory),
                    SHIRUBE_SOURCE_COMMIT=self.merged)
         with patch.dict(os.environ, env, clear=True), \
-             patch.object(actions, 'gh', return_value=self.pages), \
+             patch.object(actions, 'gh', side_effect=lambda *a, **k: self.pages if a[-1].endswith('/files') else self.pr), \
+             patch.object(actions, 'releases', return_value=[]), \
              patch.object(actions, 'identity'), \
              patch.object(actions, 'dependency_evidence', return_value={}), \
              patch.object(actions, 'emit'):
             actions.resolve()
             changed, before, trigger = planner.automatic_trigger(directory/'plan.json', self.event, self.merged)
         self.assertEqual(set(changed), {item['filename'] for page in self.pages for item in page})
-        self.assertEqual(before, self.base)
+        self.assertEqual(before, self.main_before)
         self.assertEqual(trigger['commits'], 2)
         self.assertEqual(trigger['head_commit'], self.head)
 
@@ -641,12 +651,15 @@ class MergedInventoryCLITests(unittest.TestCase):
                     self.assertEqual((result['status'], calls), ('seed-required', 2))
                     self.assertEqual(result['selected'], list(seed.ARCHITECTURES))
                     self.assertEqual(result['source_commit'], fixture.merged)
-                    self.assertEqual(result['trigger_inventory']['before_commit'], fixture.base)
-                    fixture.event['pull_request']['base']['sha'] = fixture.merged
+                    self.assertEqual(result['trigger_inventory']['before_commit'], fixture.main_before)
+                    blobs = actions.dependency_evidence([fixture.name], fixture.merged, fixture.main_before)
+                    self.assertNotEqual(blobs[fixture.name]['before'], 'absent')
+                    self.assertEqual(blobs[fixture.name]['after'], 'absent')
+                    fixture.pr['base']['sha'] = fixture.merged
                     fixture.record['seed_trigger']['base_commit'] = fixture.merged
                     result, calls = fixture.invoke()
                     self.assertEqual((result['status'], calls), ('seed-required', 2))
-                    self.assertEqual(result['trigger_inventory']['before_commit'], fixture.base)
+                    self.assertEqual(result['trigger_inventory']['before_commit'], fixture.main_before)
                 finally:
                     fixture.doCleanups()
 
@@ -656,7 +669,7 @@ class MergedInventoryCLITests(unittest.TestCase):
         self.assertEqual((result['status'], calls), ('seed-required', 2))
         self.record['seed_trigger']['pages'] = [[dict(filename='README.md', status='modified')]]
         self.record['seed_trigger']['changed_files'] = 1
-        self.event['pull_request']['changed_files'] = 1
+        self.pr['changed_files'] = 1
         result, calls = self.invoke()
         self.assertEqual((result['status'], calls), ('irrelevant', 0))
 
@@ -666,6 +679,7 @@ class MergedInventoryCLITests(unittest.TestCase):
         mutations = [lambda r: r.update(run_id='11'), lambda r: r.update(run_attempt='1'),
             lambda r: r.update(source_commit='f'*40),
             lambda r: r['seed_trigger'].update(base_commit='f'*40),
+            lambda r: r['seed_trigger'].update(before_commit='f'*40),
             lambda r: r['seed_trigger'].update(head_commit='f'*40),
             lambda r: r['seed_trigger'].update(source_commit='f'*40),
             lambda r: r['seed_trigger'].update(repository=dict(id=1, full_name=host.REPO)),
@@ -694,12 +708,12 @@ class MergedInventoryCLITests(unittest.TestCase):
         self.assertEqual((result['status'], calls), ('existing-required-work', 0))
         for name in ('commits', 'changed_files'):
             self.record = copy.deepcopy(original)
-            saved = self.event['pull_request'][name]
+            saved = self.pr[name]
             self.record['seed_trigger'][name] = 1
-            self.event['pull_request'][name] = True
+            self.pr[name] = True
             result, calls = self.invoke()
             self.assertEqual((result['status'], calls), ('pending-unknown', 0))
-            self.event['pull_request'][name] = saved
+            self.pr[name] = saved
 
     def test_rename_previous_path_and_deleted_input_survive_inventory(self):
         self.history('rebase', 'rename')
@@ -708,7 +722,7 @@ class MergedInventoryCLITests(unittest.TestCase):
             dict(filename='README.md', status='modified'),
             dict(filename='containers/native/inputs-kernel.json', status='modified')]
         self.record['seed_trigger']['changed_files'] = 3
-        self.event['pull_request']['changed_files'] = 3
+        self.pr['changed_files'] = 3
         result, calls = self.invoke()
         self.assertEqual((result['status'], calls), ('seed-required', 2))
 
@@ -732,7 +746,7 @@ class MergedInventoryCLITests(unittest.TestCase):
         result, calls = self.invoke()
         self.assertEqual((result['status'], calls), ('pending-unknown', 0))
 
-    def test_original_rebase_head_missing_from_main_checkout_is_fetched_by_sha(self):
+    def test_original_rebase_head_need_not_exist_in_main_checkout(self):
         self.history('rebase')
         clone = self.root/'main-checkout'
         self.git('clone', '--no-local', '--single-branch', '--branch', 'main', str(self.source), str(clone))
@@ -742,7 +756,8 @@ class MergedInventoryCLITests(unittest.TestCase):
         result, calls = self.invoke()
         self.assertEqual((result['status'], calls), ('seed-required', 2))
         self.assertEqual(self.git('rev-parse', 'HEAD'), self.merged)
-        self.assertEqual(self.git('rev-parse', self.head+'^{commit}'), self.head)
+        self.assertNotEqual(subprocess.run(['git', 'cat-file', '-e', self.head+'^{commit}'],
+                                          capture_output=True).returncode, 0)
 
     def test_workflow_current_run_inventory_download_failure_continues_to_unknown(self):
         job = workflow('release.yml')['jobs']['seed-plan']
@@ -750,5 +765,5 @@ class MergedInventoryCLITests(unittest.TestCase):
         self.assertEqual(download['with']['name'], '${{ needs.resolve.outputs.plan-artifact }}')
         self.assertNotIn('run-id', download['with'])
         self.assertIn(download['continue-on-error'], (True, 'true'))
-        self.assertEqual(job['permissions'], {'contents': 'read', 'actions': 'read'})
+        self.assertEqual(job['permissions'], {'contents': 'read', 'actions': 'read', 'pull-requests': 'read'})
         self.assertIn('--release-plan', next(s for s in job['steps'] if s.get('id') == 'probe')['run'])
