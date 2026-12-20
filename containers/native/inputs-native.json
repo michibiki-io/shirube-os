@@ -73,9 +73,12 @@
     ],
     "producer/compile_native.py": [
       "containers/native/security_native.py",
+      "producer/debian_sources.py",
       "producer/native_stages.py",
       "producer/ocaml_sources.py",
-      "producer/source_selectors.py"
+      "producer/source_selectors.py",
+      "producer/sources.py",
+      "source-lock.json"
     ],
     "producer/debian_sources.py": [
       "producer/sources.py"
@@ -96,6 +99,7 @@
   },
   "external": [],
   "lock_values": [
+    "dropbear",
     "http_api"
   ],
   "trees": [

@@ -29,7 +29,7 @@ def verify(args):
         raise ValueError('An immutable native toolchain image ID is required')
     root=args.work.resolve();root.mkdir(parents=True,mode=0o700,exist_ok=False)
     lock=json.loads((Path(__file__).resolve().parents[1]/'source-lock.json').read_text())['netbird']
-    if lock['version']!='0.82.0':raise ValueError('Update and validate the management fixture with the client baseline')
+    if lock['version']!='0.85.2':raise ValueError('Update and validate the management fixture with the client baseline')
     with Fixture(args.architecture,args.helper_image,root/'private') as fixture:
         actual=fixture.docker('info','--format','{{.Architecture}}').decode().strip()
         if actual not in ARCHITECTURES[args.architecture]['aliases']:

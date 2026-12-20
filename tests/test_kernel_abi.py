@@ -1,4 +1,4 @@
-"""Issue #54's ABI gates and exact effective kernel patch replay."""
+"""Kernel ABI gates and exact effective kernel patch replay."""
 from contextlib import ExitStack, nullcontext
 import hashlib
 import importlib.machinery
@@ -16,9 +16,9 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-ABI = {'kernel_release': '6.6.163-vyos', 'package_version': '6.6.163-1'}
+ABI = {'kernel_release': '6.6.166-vyos', 'package_version': '6.6.166-1'}
 NATIVE = ROOT / 'containers/native'
-SERIES = ROOT / 'patches/kernel/linux-6.6.163'
+SERIES = ROOT / 'patches/kernel/linux-6.6.166'
 
 
 def load_native(filename):
@@ -42,9 +42,9 @@ class KernelABI(unittest.TestCase):
 
     def test_shell_checks_real_makefile_version_and_consistent_labels(self):
         script = (NATIVE / 'package_kernel.sh').read_text().split('# @COMMON@')[0]
-        (self.work / 'Makefile').write_text('kernelversion:\n\t@echo 6.6.163\n')
-        env = {**os.environ, 'SHIRUBE_KERNEL_VERSION':'6.6.163',
-               'SHIRUBE_KERNEL_RELEASE':'6.6.163-vyos', 'SHIRUBE_KERNEL_PACKAGE_VERSION':'6.6.163-1'}
+        (self.work / 'Makefile').write_text('kernelversion:\n\t@echo 6.6.166\n')
+        env = {**os.environ, 'SHIRUBE_KERNEL_VERSION':'6.6.166',
+               'SHIRUBE_KERNEL_RELEASE':'6.6.166-vyos', 'SHIRUBE_KERNEL_PACKAGE_VERSION':'6.6.166-1'}
         def run(overrides):
             return subprocess.run(['bash', '-euc', script+'\ncheck_kernel_version'], cwd=self.work,
                                   env={**env, **overrides}, capture_output=True).returncode
@@ -57,15 +57,15 @@ class KernelABI(unittest.TestCase):
     def test_image_defaults_and_grub_pair(self):
         defaults = self.work / 'defaults.toml'
         defaults.write_text('kernel_version = "6.6.128"\nkernel_flavor = "vyos"\n')
-        self.image.configure_kernel_abi(defaults,'6.6.163')
-        self.assertEqual(defaults.read_text(), 'kernel_version = "6.6.163"\nkernel_flavor = "vyos"\n')
+        self.image.configure_kernel_abi(defaults,'6.6.166')
+        self.assertEqual(defaults.read_text(), 'kernel_version = "6.6.166"\nkernel_flavor = "vyos"\n')
         with self.assertRaises(ValueError):
-            self.image.configure_kernel_abi(defaults,'6.6.163')
+            self.image.configure_kernel_abi(defaults,'6.6.166')
         grub = self.work / 'boot/grub/grub.cfg'
         grub.parent.mkdir(parents=True)
-        grub.write_text('linux /live/vmlinuz-6.6.163-vyos console=ttyS0\ninitrd /live/initrd.img-6.6.163-vyos\n')
+        grub.write_text('linux /live/vmlinuz-6.6.166-vyos console=ttyS0\ninitrd /live/initrd.img-6.6.166-vyos\n')
         self.image.verify_live_grub(self.work,ABI['kernel_release'])
-        grub.write_text(grub.read_text().replace('initrd.img-6.6.163','initrd.img-6.6.128'))
+        grub.write_text(grub.read_text().replace('initrd.img-6.6.166','initrd.img-6.6.128'))
         with self.assertRaisesRegex(ValueError,'wrong kernel ABI'):
             self.image.verify_live_grub(self.work,ABI['kernel_release'])
 
@@ -171,13 +171,13 @@ class KernelABI(unittest.TestCase):
         root = self.work / 'root'
         (root / 'DEBIAN').mkdir(parents=True)
         control = root / 'DEBIAN/control'
-        artifact = debs / 'linux-image-6.6.163-vyos_6.6.163-1_amd64.deb'
+        artifact = debs / 'linux-image-6.6.166-vyos_6.6.166-1_amd64.deb'
         def deb(version):
-            control.write_text('Package: linux-image-6.6.163-vyos\nVersion: '+version+
+            control.write_text('Package: linux-image-6.6.166-vyos\nVersion: '+version+
                                '\nArchitecture: amd64\nMaintainer: Fixture <fixture@example.invalid>\nDescription: Test\n')
             subprocess.run(['dpkg-deb','--root-owner-group','-b',str(root),str(artifact)],
                            check=True, capture_output=True)
-        deb('6.6.163-1')
+        deb('6.6.166-1')
         self.assertEqual(self.image.live_kernel_image(debs,'amd64',ABI),artifact)
         deb('6.6.128-1')
         with self.assertRaisesRegex(ValueError,'Wrong kernel package ABI'):
@@ -186,9 +186,9 @@ class KernelABI(unittest.TestCase):
     def test_module_vermagic_rejects_old_release_and_missing_modversions(self):
         sign=load_native('sign-modules.py.in')
         module=self.work / 'foo.ko'
-        with patch.object(sign.subprocess,'check_output',return_value='6.6.163-vyos SMP modversions '):
+        with patch.object(sign.subprocess,'check_output',return_value='6.6.166-vyos SMP modversions '):
             sign.verify_vermagic(module,ABI['kernel_release'])
-        for bad in ('6.6.128-vyos SMP modversions', '6.6.163-vyos SMP', ''):
+        for bad in ('6.6.128-vyos SMP modversions', '6.6.166-vyos SMP', ''):
             with patch.object(sign.subprocess,'check_output',return_value=bad):
                 with self.assertRaisesRegex(ValueError,'Module vermagic'):
                     sign.verify_vermagic(module,ABI['kernel_release'])
@@ -221,7 +221,7 @@ class KernelABI(unittest.TestCase):
                 if member.isfile() and member.name.startswith('stream-patches/'):
                     (stream / Path(member.name).name).write_bytes(tar.extractfile(member).read())
         script = (NATIVE / 'package_kernel.sh').read_text().split('# @COMMON@')[0]
-        script = script.replace('/kernel-patches/linux-6.6.163',str(SERIES))
+        script = script.replace('/kernel-patches/linux-6.6.166',str(SERIES))
         def run(directory):
             return subprocess.run(['bash','-euo','pipefail','-c',script+'\napply_kernel_patches "$@"',
                                    'bash',str(stream),str(self.work/'state'),str(self.work/'local')],

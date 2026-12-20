@@ -31059,6 +31059,685 @@
         "Supply the exact authenticated native Debian source and all build/install inputs with binaries."
       ],
       "scope": "Exact unmodified ifupdown 0.8.41 source and shipped Debian copyright only; combined OS and cloud-init execution remain independently gated."
+    },
+    "linux-upstream@6.6.166-1#b8711627ab54b5bb81f62125a1d811b935640822151b6fa4e9e2598142e974e8#b309c172b26dc93d33be9fb4ff6a12e6f1eb5c64e63e59a4fe7ab6691b74d112": {
+      "source_identity": "b8711627ab54b5bb81f62125a1d811b935640822151b6fa4e9e2598142e974e8",
+      "copyright_sha256": "b309c172b26dc93d33be9fb4ff6a12e6f1eb5c64e63e59a4fe7ab6691b74d112",
+      "evidence_member": "copyright",
+      "redistributable": true,
+      "license": "GPL-2.0-only WITH Linux-syscall-note",
+      "reviewed_on": "2026-12-20",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Native-original-notices/linux-upstream/b309c172b26dc93d33be9fb4ff6a12e6f1eb5c64e63e59a4fe7ab6691b74d112.txt",
+          "sha256": "b309c172b26dc93d33be9fb4ff6a12e6f1eb5c64e63e59a4fe7ab6691b74d112"
+        },
+        {
+          "path": "LICENSES/GPL-2.0.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "path": "LICENSES/Native-original-notices/linux-upstream/original-COPYING",
+          "sha256": "fb5a425bd3b3cd6071a3a9aff9909a859e7c1158d54d32e07658398cd67eb6a0"
+        },
+        {
+          "path": "LICENSES/Linux-original-syscall-note.txt",
+          "sha256": "8e378ab93586eb55135d3bc119cce787f7324f48394777d00c34fa3d0be3303f"
+        }
+      ],
+      "conditions": [
+        "Preserve every original copyright, license, disclaimer and nonendorsement scope and supply complete corresponding preferred source, actual modifications and build/install inputs.",
+        "This record binds the actual original package copyright document independently from other binary packages built from the same source; no source or notice variant inherits this permission.",
+        "The kernel binary remains GPLv2-only. The syscall note applies to the described user-space interface use; it is not a general exemption for kernel modules or a grant to relicense the kernel. Preserve all individual source file SPDX terms and complete original LICENSES tree."
+      ],
+      "scope": "Exact signed Linux 6.6.166 source and 6.6.166-1 package notice. The original COPYING, Linux syscall note, and effective Debian copyright generator bytes match the reviewed notices. Retain the actual Stream and Shirube build inputs."
+    },
+    "go:github.com/coder/websocket@v1.8.15#h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=": {
+      "source_identity": "h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=",
+      "copyright_sha256": "34aceddb08a767c1637f7f13d3533165f65963e7fdcc1bd14ae80c71d78198b5",
+      "evidence_member": "netbird/linked/notices/49574bc43675bc27a811f434f22a24d398f70e845e40acfdf15cd3f8d3208699.txt",
+      "redistributable": true,
+      "license": "ISC",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:github.com/flynn/noise@v1.1.0#h1:KjPQoQCEFdZDiP03phOvGi11+SVVhBG2wOWAorLsstg=": {
+      "source_identity": "h1:KjPQoQCEFdZDiP03phOvGi11+SVVhBG2wOWAorLsstg=",
+      "copyright_sha256": "06c58bffc733ea8cf4f190d9d28c2c648fa377742b8e3c0050a3565e55b656f6",
+      "evidence_member": "netbird/linked/notices/73091ab17a4a081023f146f29bdfefb2b08da8fbc24a740bfa296e7a11620e10.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:github.com/jezek/xgb@v1.3.0#h1:Wa1pn4GVtcmNVAVB6/pnQVJ7xPFZVZ/W1Tc27msDhgI=": {
+      "source_identity": "h1:Wa1pn4GVtcmNVAVB6/pnQVJ7xPFZVZ/W1Tc27msDhgI=",
+      "copyright_sha256": "dacb6de4535f2bfab24bcf12a63e5140c217defe0f96c3a541a994d5299a4de0",
+      "evidence_member": "netbird/linked/notices/c5f591bbc1085296c3a03c79fb7c3f5207c1783826913fa4bb25e719d5e5b543.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-XGB-Patent-Grant AND WTFPL",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:golang.org/x/crypto@v0.57.0#h1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=": {
+      "source_identity": "h1:3ZVCjf8Ggz7zneR/EHRVx68Ctf+2pmIMP2UFhh9cC6M=",
+      "copyright_sha256": "22975561a65ab625ae8c6454b91d7124c167e6a4ce38cfc5035fa5208df0d274",
+      "evidence_member": "netbird/linked/notices/0679ec780e4b4d27c7bef49a81e20636c1ffe1d35917bff6b8be391e163c641f.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:golang.org/x/net@v0.60.0#h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=": {
+      "source_identity": "h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=",
+      "copyright_sha256": "3621595491bd45e851579511fc7c55899971ec9cc4947afc7fed51b8ccf1c15d",
+      "evidence_member": "netbird/linked/notices/15c710684eedf3d46ef5e61135bb5b18bcec65348ed0a7373ed88430106db63b.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:golang.org/x/sys@v0.48.0#h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=": {
+      "source_identity": "h1:bbX/i/6MgT9BVLM9RT1thmxL04yeTAhbEz4SyadbXoo=",
+      "copyright_sha256": "fb1bd4c1ae2a999a0f9e964aa6246f21cc24619ed90735e061ab74504cb9d2fb",
+      "evidence_member": "netbird/linked/notices/2a81efe5fc811142d4264ee159593dd4ef6c66e8764266f33c8a4dc494f0fd4f.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:golang.org/x/term@v0.46.0#h1:3+OXuTbaKDgwk8jTi3aSLHRlmWqHEUDUtxnbFigO4YE=": {
+      "source_identity": "h1:3+OXuTbaKDgwk8jTi3aSLHRlmWqHEUDUtxnbFigO4YE=",
+      "copyright_sha256": "c697a9d09ff5808d1dcf0c5480c56496e82e0b1a35d85e6c1617172717f694e5",
+      "evidence_member": "netbird/linked/notices/11bfcf1bc0c48296c07b98425fe29c91adc03f8f60ddcb43a097afa8df158459.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:golang.org/x/text@v0.42.0#h1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=": {
+      "source_identity": "h1:JbOZXgfeCPU9gacVtYliJqOhD+zhrEqK4LfdpmlUZqI=",
+      "copyright_sha256": "9f6cd446da8a85ed0d5d7ba113d12fae192c12c087c974b3a21385649d454695",
+      "evidence_member": "netbird/linked/notices/530a556028a30ad656979fed03a71c5e162dc8cc31445492f1b1d42c531dac1a.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:google.golang.org/genproto/googleapis/api@v0.0.0-20260817212433-ac3dfec99bb1#h1:lrupDmKL3p5kEX1M92oan027eCKcouzjuPbH6YBK+Rs=": {
+      "source_identity": "h1:lrupDmKL3p5kEX1M92oan027eCKcouzjuPbH6YBK+Rs=",
+      "copyright_sha256": "2671d32c8f96d237a1a214fd696788fc7b0e82e318cc61006464d404777ba165",
+      "evidence_member": "netbird/linked/notices/aeb5fbbec58cd64e4576ddc2108df50338382a8ad3035df832acda8b4cf9070b.txt",
+      "redistributable": true,
+      "license": "Apache-2.0",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:google.golang.org/genproto/googleapis/rpc@v0.0.0-20260817212433-ac3dfec99bb1#h1:utmqiUzZAEINbLmRyAt1QjVkMyLQ+lvIwCpLaB1rZfw=": {
+      "source_identity": "h1:utmqiUzZAEINbLmRyAt1QjVkMyLQ+lvIwCpLaB1rZfw=",
+      "copyright_sha256": "729f9a38357c49f50803abfca7c5759388c4855e1c4d904891e70caa0e065ef3",
+      "evidence_member": "netbird/linked/notices/c015d082468a32e3e6b6376e48168c867555221fbf6d9850f1a28405ac74aef4.txt",
+      "redistributable": true,
+      "license": "Apache-2.0",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:google.golang.org/grpc@v1.85.0#h1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=": {
+      "source_identity": "h1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+      "copyright_sha256": "088f1f20ac44f22acc51bf761a90eb3dc04c5eb8af5d8e253ee1f60bb9e17718",
+      "evidence_member": "netbird/linked/notices/564ef8233822f9ef23e46d642a880125297cb8b0855901bc6363cd390c9cb697.txt",
+      "redistributable": true,
+      "license": "Apache-2.0",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "go:google.golang.org/protobuf@v1.36.12#h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=": {
+      "source_identity": "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=",
+      "copyright_sha256": "69382e82f4653a00a7b398f1f79398d0c4adc0551a188a4859e2d0d870fab199",
+      "evidence_member": "netbird/linked/notices/3a91b7c253011163a4d2942ee1cbfce4d90b7382a7d531dc62c265fb892293cc.txt",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND LicenseRef-Go-Patent-Grant",
+      "reviewed_on": "2026-12-20",
+      "conditions": [
+        "Retain all original source notices, attribution, applicable patent grants, and corresponding source. Preserve exclusions and directory-specific terms."
+      ],
+      "scope": "Only this exact verified module identity and retained notice from the official NetBird 0.85.2 Linux client inputs."
+    },
+    "shirube-integration@2026.03.0#a4907fb602a97150d427d1216d7ca5f64174f652ce1a15381f93724aa42748e2#7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357": {
+      "product_version_policy": "shirube-integration-stream-revisions-v1",
+      "source_identity": "a4907fb602a97150d427d1216d7ca5f64174f652ce1a15381f93724aa42748e2",
+      "copyright_sha256": "7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357",
+      "evidence_member": "copyright",
+      "redistributable": true,
+      "license": "MIT AND BSD-3-Clause AND AGPL-3.0-only",
+      "reviewed_on": "2026-12-20",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Module-client-original-notices/shirube-integration/7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357.txt",
+          "sha256": "7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357"
+        },
+        {
+          "path": "LICENSES/Zabbix-original-AGPL-3.0.txt",
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+        }
+      ],
+      "conditions": [
+        "MIT applies to michibiki-io integration only. NetBird headless client uses the original BSD3 grant; management/, signal/, relay/ and combined/ retain their own AGPL3 terms in the complete upstream source, and are not part of the verified client build closure. No server is installed. Preserve all original upstream source and separate dependency/GeoIP notices; this does not establish whole-release or linkage clearance."
+      ],
+      "scope": "Official NetBird 0.85.2 amd64 headless client and exact original integration notice. Linked dependencies retain their own source and license gates."
+    },
+    "shirube-integration@2026.03.0#ad21037bcbcc80d827f7be8ba55b8667780dd3c83a163b6bef786ea2eaf206df#7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357": {
+      "product_version_policy": "shirube-integration-stream-revisions-v1",
+      "source_identity": "ad21037bcbcc80d827f7be8ba55b8667780dd3c83a163b6bef786ea2eaf206df",
+      "copyright_sha256": "7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357",
+      "evidence_member": "copyright",
+      "redistributable": true,
+      "license": "MIT AND BSD-3-Clause AND AGPL-3.0-only",
+      "reviewed_on": "2026-12-20",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Module-client-original-notices/shirube-integration/7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357.txt",
+          "sha256": "7638692ac8052c3b725ba53625d754da176323afae1382fd38c94dee3367e357"
+        },
+        {
+          "path": "LICENSES/Zabbix-original-AGPL-3.0.txt",
+          "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+        }
+      ],
+      "conditions": [
+        "MIT applies to michibiki-io integration only. NetBird headless client uses the original BSD3 grant; management/, signal/, relay/ and combined/ retain their own AGPL3 terms in the complete upstream source, and are not part of the verified client build closure. No server is installed. Preserve all original upstream source and separate dependency/GeoIP notices; this does not establish whole-release or linkage clearance."
+      ],
+      "scope": "Official NetBird 0.85.2 arm64 headless client and exact original integration notice. Linked dependencies retain their own source and license gates."
+    },
+    "dbus@1.14.10-1~deb12u2#0c3e134a6144a35f0056845cdd6d68a298010daec1db31bce36da257af3a83ee#4cfc9f33368f3b95429992704c96fa598818ec796046426a9979ce4d9b8b1900": {
+      "redistributable": true,
+      "source_identity": "0c3e134a6144a35f0056845cdd6d68a298010daec1db31bce36da257af3a83ee",
+      "copyright_sha256": "4cfc9f33368f3b95429992704c96fa598818ec796046426a9979ce4d9b8b1900",
+      "license": "GPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND TCL AND BSD-3-Clause",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "scope": "Exact dbus 1.14.10-1~deb12u2 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Select GPL2-or-later from GPL2-or-later or AFL2.1 for D-Bus library code; retain original AFL option and full text. Preserve the LGPL2.1 m4 macro, Autoconf exceptions, MIT, Tcl/BSD and unlimited-permission scopes.",
+        "Retain all original notices, disclaimers, modification markings and complete preferred source/configuration/build/install material with binaries. This does not approve other dependencies or the OS release."
+      ]
+    },
+    "dropbear@2022.83-1+deb12u4#dda66be90e9aafb509c1621f2449b37b997cc452667b4aa199159ac333137510#82169306ba0cb088758e55ae20be19866c84364076b3275e2213f3bafb193c6d": {
+      "source_identity": "dda66be90e9aafb509c1621f2449b37b997cc452667b4aa199159ac333137510",
+      "copyright_sha256": "82169306ba0cb088758e55ae20be19866c84364076b3275e2213f3bafb193c6d",
+      "evidence_member": "copyright",
+      "redistributable": true,
+      "license": "MIT AND BSD-2-Clause AND BSD-3-Clause AND LicenseRef-Tatu-Ylonen-permissive AND LicenseRef-LibTom-public-domain AND GPL-2.0-or-later",
+      "reviewed_on": "2026-12-20",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Native-original-notices/dropbear/debian-copyright.txt",
+          "sha256": "82169306ba0cb088758e55ae20be19866c84364076b3275e2213f3bafb193c6d"
+        },
+        {
+          "path": "LICENSES/Native-original-notices/dropbear/original-dropbear-LICENSE",
+          "sha256": "a99ce657d790b761c132ee7e0de18edb437ae6361e536d991c6a12f36e770445"
+        },
+        {
+          "path": "LICENSES/GPL-2.0.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        }
+      ],
+      "conditions": [
+        "Keep every original source/component copyright, full permission, attribution, nonendorsement, patent and disclaimer notice. Root licenses do not override individually licensed files.",
+        "Provide complete corresponding source, original build/install configuration and modifications, preserving GPL/LGPL/MPL source and relinking obligations only for their covered components. No new distribution-wide license conversion is asserted.",
+        "Original BSD, ISC and permissive author conditions remain scoped to their files; do not imply upstream endorsement. Preserve the full notices in source and binary documentation.",
+        "Keep original Matt Johnston/Mihnea Stoenescu and PuTTY notices. Mark derived SSH code; a protocol-incompatible derivative must not be named ssh or Secure Shell. Public-domain treatment is limited to the expressly identified LibTom/TweetNaCl code."
+      ],
+      "scope": "Exact dropbear 2022.83-1+deb12u4 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "glibc@2.36-9+deb12u15#9990603d1c3cb9c732d6a78d47f01311cf6b874db1bb859f74744ab8033a6500#40c7e1f2118531f038ca22999bd976901254e1bc5cd1b0f0211bdd064c599987": {
+      "redistributable": true,
+      "source_identity": "9990603d1c3cb9c732d6a78d47f01311cf6b874db1bb859f74744ab8033a6500",
+      "copyright_sha256": "40c7e1f2118531f038ca22999bd976901254e1bc5cd1b0f0211bdd064c599987",
+      "license": "LGPL-2.1-or-later AND GPL-2.0-or-later AND LicenseRef-Glibc-original-contribution-permissions",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Glibc-original-LICENSES.txt",
+          "sha256": "b33d0bd9f685b46853548814893a6135e74430d12f6d94ab3eba42fc591f83bc"
+        }
+      ],
+      "scope": "Exact glibc 2.36-9+deb12u15 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain complete original LICENSES, GNU licenses and every per-file contribution notice, attribution, permission and disclaimer in sources and binary legal materials. Keep LGPL library and GPL utility scopes distinct; provide exact corresponding source, patches and complete configuration/build/install inputs.",
+        "The Inner Net License version2 conditional restriction concerns specifically nonredistributable releases. This exact original release identifies RELEASE stable and VERSION 2.36; its root README expressly identifies free software and directs to COPYING.LIB and LICENSES. No prohibition label was found in those release identifiers. Preserve its full original conditions and do not infer removal of other contribution conditions.",
+        "Retain the source-specific BSD, ISC, CMU Mach, Intel, Sun fdlibm, Spencer and PCRE notices and acknowledgement requirements. Preserve original Debian introductory version wording without using it as the actual source version; the exact DSC and original tarball control that identity."
+      ]
+    },
+    "gpgme1.0@1.18.0-3+deb12u1#9ef494dfc8a55470fce45b555db3caf94f70fb0e831801934aba70926c68043d#51deca7ec94e2ffd48d9e399b4481258f857e451c30a5a9c586bde962794c40c": {
+      "source_identity": "9ef494dfc8a55470fce45b555db3caf94f70fb0e831801934aba70926c68043d",
+      "copyright_sha256": "51deca7ec94e2ffd48d9e399b4481258f857e451c30a5a9c586bde962794c40c",
+      "redistributable": true,
+      "license": "LGPL-3.0-or-later AND LGPL-2.1-or-later AND LGPL-2.0-or-later AND GPL-2.0-or-later AND GPL-3.0-or-later",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Retain all original complete copyright, file-scope license grants, exceptions, acknowledgements and disclaimers in source and accompanying binary materials.",
+        "Supply exact preferred sources, Debian modifications and complete build/install scripts with the binaries; retain full applicable copyleft texts, modification notices and library replacement/relinking rights.",
+        "Preserve distinct runtime, example, documentation and build-tool obligations and original alternative licenses; no upstream endorsement or parent OS approval is implied."
+      ],
+      "scope": "Exact gpgme1.0 1.18.0-3+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "kitty@0.26.5-5+deb12u1#ef339ccfd5383994d4e96bba1c9ecf1b0b76c3bcf0d9d53ac333cc673a4d02dc#19bc64e244f1e883a9c2f72fe2451d7520b40939467ca2eea8f6b655b735a69c": {
+      "redistributable": true,
+      "source_identity": "ef339ccfd5383994d4e96bba1c9ecf1b0b76c3bcf0d9d53ac333cc673a4d02dc",
+      "copyright_sha256": "19bc64e244f1e883a9c2f72fe2451d7520b40939467ca2eea8f6b655b735a69c",
+      "license": "GPL-3.0-or-later AND LGPL-2.1-or-later AND Zlib AND MIT AND BSD-1-Clause AND CC0-1.0 AND OFL-1.1 AND CC-BY-4.0",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Kitty-0.26.5/LICENSE",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/debian-copyright.txt",
+          "sha256": "19bc64e244f1e883a9c2f72fe2451d7520b40939467ca2eea8f6b655b735a69c"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/font-metadata.json",
+          "sha256": "d9b6460ef702a67d624d193328bdabe3cc261ad5449e9c3d72aa6f8271dadd5c"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/fonts/Cascadia-Code-OFL.txt",
+          "sha256": "51882cd3cdba4e16f220f44ddb08a635c38c44ea6e0975db2574f4be6f958238"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/fonts/Fira-Code-OFL.txt",
+          "sha256": "1d41e10031ab125302780a05ec4c91d218e47db0c7e37cf315cce5e608cdc25c"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/fonts/Iosevka-OFL.md",
+          "sha256": "72c3d557ff41d871680652f56afd565ba6834c90eadc45a4ec15410dce1c0c80"
+        },
+        {
+          "path": "LICENSES/Kitty-0.26.5/fonts/Liberation-2-OFL.txt",
+          "sha256": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b"
+        },
+        {
+          "path": "LICENSES/LGPL-2.1.txt",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        {
+          "path": "LICENSES/CC0-1.0.txt",
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+        },
+        {
+          "path": "LICENSES/CC-BY-4.0.txt",
+          "sha256": "41e8feade09c9f5ecacb113bfaf1183129f4908fc8bfcab1ee616dbf13add49b"
+        }
+      ],
+      "scope": "Exact kitty 0.26.5-5+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain GNU3-or-later core source/notices and complete reconstruction/build/install inputs. Keep GLFW Zlib origin, changed-version and no-removed-notice conditions; retain MIT packaging/CSS grants, BSD1 uthash source notice, LGPL2.1-or-later iqsort source/relinking rights and full CC0 ring-buffer waiver/fallback/disclaimer.",
+        "Deliver all four primary font copyright/OFL texts with unmodified fonts. Preserve Cascadia Code reserved name and Microsoft copyright, Fira Code Project authors, Renzhi Li/Iosevka, Google2010/Red Hat2012 Liberation copyrights and original reserved names. Do not sell the fonts by themselves, relicense them under GNU or use author names to endorse modified fonts.",
+        "The actual Liberation font name table explicitly gives2.00.1 and OFL1.1; the original publisher license has applied since2012 and agrees with this file. Preserve the original Debian copyright including historical older Liberation EULA, while clearly recording why it is not the controlling grant for this actual2.x font. No missing-GNU-font-source issue is invented for an explicitly OFL-licensed font.",
+        "Cascadia Code2102.003 is covered by the primary Microsoft version-tagged full OFL license as well as the explicit following-OFL permission in its font metadata. Retain its metadata including preceding generic Microsoft boilerplate; do not substitute a proprietary-font-only interpretation for the independent complete publisher OFL grant. Fira5.002 and Iosevka7.0.3 primary licenses are pinned to matching public version commits.",
+        "Retain Václav Vančura2020 copyright, CC-BY4.0 license/author attribution and source URI for Kitty SVG artwork inside the upstream source set. Do not present upstream component artwork as Shirube OS branding or imply endorsement. Complete CC-BY4.0 canonical terms are supplied in addition to original converted text; original scope/terms remain unchanged.",
+        "All font and program bytes remain unchanged. Static original-grant/source/metadata checks only, no library/ISO rebuild, benchmark, boot or OCI success is implied. Exact complete-OS license/source/release checks remain mandatory."
+      ]
+    },
+    "libdbi-perl@1.643-4+deb12u4#2b431b9377524f2846ae26144df03a64dc26fec6a87ed849f0eac24a3993ce32#57d2dfda7c353999012ecf14b0a932b734f685df5c684ad04bf86f12f8a954c5": {
+      "redistributable": true,
+      "source_identity": "2b431b9377524f2846ae26144df03a64dc26fec6a87ed849f0eac24a3993ce32",
+      "copyright_sha256": "57d2dfda7c353999012ecf14b0a932b734f685df5c684ad04bf86f12f8a954c5",
+      "license": "GPL-2.0-or-later",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "components/shirube-os-v2026.03.0-amd64-source-0159/copyright",
+      "scope": "Exact libdbi-perl 1.643-4+deb12u4 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain every original copyright, full license text, separately scoped permission, disclaimer and nonendorsement condition in source and binary documentation.",
+        "Accompany binaries with exact preferred sources, applied Debian patches, configuration and complete build/install scripts. Preserve all original license alternatives and modification notices.",
+        "Choose GPL version 2 or later from the explicit GPL version 1-or-later offer while retaining the original Artistic alternative and complete original LICENSE. Source access, modifications and authorship remain intact."
+      ]
+    },
+    "libtomcrypt@1.18.2-6+deb12u1#dc3c100c96a592292a7b7771e81cac05103348a48436ca9c0e24e4470e31d5f3#98d622490555402065ef97b6d5160d7e0233d1b783978b8ca7cad768f56e36fa": {
+      "source_identity": "dc3c100c96a592292a7b7771e81cac05103348a48436ca9c0e24e4470e31d5f3",
+      "copyright_sha256": "98d622490555402065ef97b6d5160d7e0233d1b783978b8ca7cad768f56e36fa",
+      "redistributable": true,
+      "license": "LicenseRef-Public-Domain AND GPL-3.0-only",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Retain every full original copyright, permission grant, directory-specific terms, disclaimers and public-data provenance.",
+        "Distribute the exact authenticated original source, Debian patches and build/install scripts with binaries; retain all applicable full common license texts.",
+        "Do not imply endorsement or replace original authorship with distributor branding."
+      ],
+      "scope": "Exact libtomcrypt 1.18.2-6+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "libzstd@1.5.4+dfsg2-5+deb12u1#712e003018d933a86d128747157e41fbf8901487791931239998c83cb0926a2b#35e85e8e9bbb71492c5f5dddf39ed65b68775a02ad8d710c25d097b497f06c49": {
+      "source_identity": "712e003018d933a86d128747157e41fbf8901487791931239998c83cb0926a2b",
+      "copyright_sha256": "35e85e8e9bbb71492c5f5dddf39ed65b68775a02ad8d710c25d097b497f06c49",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND GPL-2.0-only AND MIT AND Zlib",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Retain complete original copyrights, author notices, all separately scoped permission terms, nonendorsement restrictions and warranty disclaimers in source and binary documentation.",
+        "Supply exact preferred sources, Debian patches, full applicable licenses and build/install scripts; preserve modification notices, source access and all original license alternatives."
+      ],
+      "scope": "Exact libzstd 1.5.4+dfsg2-5+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "linux@6.1.195-1#a9d37af2fdc423145f620618f19c709851221f9a39c0fc1de92517004f6dab6a#b747c37629e008bbb10bf2d44c5bb6e014ce2dde36b9ef1dc81e1425417c24bf": {
+      "redistributable": true,
+      "source_identity": "a9d37af2fdc423145f620618f19c709851221f9a39c0fc1de92517004f6dab6a",
+      "copyright_sha256": "b747c37629e008bbb10bf2d44c5bb6e014ce2dde36b9ef1dc81e1425417c24bf",
+      "license": "GPL-2.0-only WITH Linux-syscall-note AND LGPL-2.1-or-later AND MIT AND BSD-2-Clause AND BSD-3-Clause AND LicenseRef-Unicode-data AND LicenseRef-Linux-original-source-scopes",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "components/shirube-os-v2026.03.0-amd64-source-0153/copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Linux-original-syscall-note.txt",
+          "sha256": "8e378ab93586eb55135d3bc119cce787f7324f48394777d00c34fa3d0be3303f"
+        }
+      ],
+      "scope": "Exact linux 6.1.195-1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain exact complete source, Debian patches, build/install inputs, original copyright and per-file permissions. Keep kernel GNU2-only, explicit UAPI syscall exception, GNU/LGPL tools, BSD/MIT, CRYPTOGAMS and Unicode attribution/modification conditions distinct. Preserve all original LICENSES text and translation documents unchanged.",
+        "Select the expressly offered GNU2 alternative for CDDL-dual-licensed source; do not claim CDDL is GNU2-compatible or choose it for linked kernel code. The exact original source census found eight CDDL references in selected source headers, each explicitly offers a GNU2 alternative; the two UAPI headers retain the syscall exception. This is a bounded header census, not complete independent legal analysis of every source byte.",
+        "Retain actual per-file SPDX expressions and compatible alternatives, GCC and module-specific exceptions and original NOTICE attribution. MODULE_LICENSE is not treated as a substitute for source licensing. Original kernel licensing guidance is documentation, not a replacement grant."
+      ]
+    },
+    "nginx@1.22.1-9+deb12u12#619c59c1a2d4d63c773680ec31b8e45309ebc7f8df7dbf5660d588b9b6d6ec7f#d5458f44f9e2ace963f1d51ab9ecc0d11acdb49b715b73b4d48f11d5f906e052": {
+      "source_identity": "619c59c1a2d4d63c773680ec31b8e45309ebc7f8df7dbf5660d588b9b6d6ec7f",
+      "copyright_sha256": "d5458f44f9e2ace963f1d51ab9ecc0d11acdb49b715b73b4d48f11d5f906e052",
+      "redistributable": true,
+      "license": "BSD-2-Clause AND MIT AND GPL-2.0-or-later AND LicenseRef-Public-Domain",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "components/shirube-os-v2026.03.0-amd64-source-0384/copyright",
+      "conditions": [
+        "Retain complete original copyright, every per-file grant, exception, notice and disclaimer with sources and binary documentation.",
+        "Supply exact preferred sources, patches and complete build/install recipes with all applicable full license texts; preserve modification notices, source access and any replacement/relinking rights.",
+        "Keep original license alternatives and attribution; no author endorsement or broader relicensing is inferred."
+      ],
+      "scope": "Exact nginx 1.22.1-9+deb12u12 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "openvpn@2.6.14-0+deb12u3#d13c9a1fd7b6e47a1735e197f83eb01fbd45916f3a6db55b9b2ecd007ae45a6f": {
+      "redistributable": true,
+      "source_identity": "d13c9a1fd7b6e47a1735e197f83eb01fbd45916f3a6db55b9b2ecd007ae45a6f",
+      "original_source_identity": "980ae534c92404d3a1cc965fabee6b1a2417b10021eeab7c3bfa36fac30c1ea6",
+      "copyright_sha256": "e6a454b9d9efba2ae48ba97bbe31a0dd1211e25e6ef94ae70f490a9ed5a3584c",
+      "license": "GPL-2.0-only WITH openvpn-openssl-exception AND GPL-3.0-or-later AND BSD-3-Clause AND MIT AND LicenseRef-OpenVPN-Apache2-Linking-Exception",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/OpenVPN-2.6.14/COPYING",
+          "sha256": "89ead6308d142175025e06a8bd1621d406b26e2a72cc4106c10a74102eeb3560"
+        },
+        {
+          "path": "LICENSES/OpenVPN-2.6.14/COPYRIGHT.GPL",
+          "sha256": "1fcb78d7e478bb8a9408010bdc91b36e213b1facfad093df3f7ce7e28af19043"
+        },
+        {
+          "path": "LICENSES/OpenVPN-2.6.14/debian/copyright",
+          "sha256": "e6a454b9d9efba2ae48ba97bbe31a0dd1211e25e6ef94ae70f490a9ed5a3584c"
+        },
+        {
+          "path": "LICENSES/GPL-2.0.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "path": "LICENSES/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "LICENSES/Apache-2.0.txt",
+          "sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+        }
+      ],
+      "scope": "Exact openvpn 2.6.14-0+deb12u3 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain full original GPL2/OpenSSL and Apache2 linking exceptions, COPYRIGHT.GPL, Debian copyright and all component grants. Supply complete corresponding Linux sources and every dependency/build/install input, including OpenSSL3 Apache2 sources. Apache2 exception does not relicense OpenVPN and does not remove source obligations.",
+        "The exact original configure WIN32 condition and openvpnserv Makefile.am restrict service.c compilation to Windows. The independently authored GPL2 stub preserves the source-file presence required by Automake while explicitly rejecting unsupported Windows service builds. No original Microsoft implementation is delivered and no original-author license grant is invented. All Linux runtime code and original packaging/build/install scripts remain unchanged.",
+        "Retain BSD3 nonendorsement/retention/disclaimer conditions for base64 and cryptoapi, original MIT/X-Consortium build-script permission, GNU2/GNU3 script/packaging scopes and complete old OpenSSL/SSLeay attribution statements. The actual OpenSSL3 library follows its separate Apache2 grant, not an assumed old bundled-library license.",
+        "Preserve old Windows DDK/NSIS/TAP license references as original legal metadata without claiming that a DDK EULA permits Linux redistribution or that any Windows binary is shipped. This export supports both Shirube OS Linux architectures; it is not a complete Windows service source distribution.",
+        "Deliver the exact replacement manifest, original descriptor as provenance, full replacement source and unchanged Linux reconstruction recipe. Raw original archives are not approved. Static all-member source checks and focused mutation guards only; no native recompile/boot/OCI result is implied."
+      ]
+    },
+    "pam@1.5.2-6+deb12u3#ad288c0700cddd69063a76cbd4075087ee0025f8d8446524662223e774815f15#9596b9028339d66c285422237728d6170e1e29d0b0d9adf0e9f1bda82e2391ce": {
+      "source_identity": "ad288c0700cddd69063a76cbd4075087ee0025f8d8446524662223e774815f15",
+      "copyright_sha256": "9596b9028339d66c285422237728d6170e1e29d0b0d9adf0e9f1bda82e2391ce",
+      "redistributable": true,
+      "license": "BSD-3-Clause AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-only AND (GPL-3.0-or-later WITH Bison-exception-2.2) AND LicenseRef-tcp-wrappers AND LGPL-2.0-or-later AND LicenseRef-Public-Domain AND Beerware",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Retain complete original copyright, every per-file grant, notice, exception and disclaimer in source and binary documentation.",
+        "Supply exact preferred sources, patches, complete build/install scripts and applicable full license texts; preserve modification notices, source access and library replacement/relinking rights.",
+        "Keep original alternatives and exception scopes; no author endorsement, trademark rights or broader relicensing is inferred."
+      ],
+      "scope": "Exact pam 1.5.2-6+deb12u3 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "parted@3.5-3+deb12u1#d377c6d7efe4c7487506f606e17aef32facdf55f68d7d4302dd14425dcf5f6e8#0fb2e32455d5c2812c0b08535b695d2905648b9e82837040c0d1095da7934a47": {
+      "redistributable": true,
+      "source_identity": "d377c6d7efe4c7487506f606e17aef32facdf55f68d7d4302dd14425dcf5f6e8",
+      "copyright_sha256": "0fb2e32455d5c2812c0b08535b695d2905648b9e82837040c0d1095da7934a47",
+      "license": "GPL-3.0-or-later AND GFDL-1.1-no-invariants-or-later",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/GFDL-1.3.txt",
+          "sha256": "110535522396708cea37c72a802c5e7e81391139f5f7985631c93ef242b206a4"
+        }
+      ],
+      "scope": "Exact parted 3.5-3+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Keep original GNU3-or-later program scope and separate GFDL1.1-or-later documentation grant with no invariant sections or cover texts. GFDL1.3 is an explicitly permitted later option, and its complete text must accompany delivery. Preserve the original embedded GFDL1.1 text unchanged.",
+        "Provide complete preferred source, patches, configuration/build/install material and transparent documentation sources; preserve every original author/copyright notice, permission, disclaimer, modification mark, history/acknowledgement and source-availability obligation. Repository branding does not replace upstream authorship."
+      ]
+    },
+    "python-oauthlib@3.2.2-1+deb12u1#b496fb9a22ef3da3c2edf2d056a3016172b60ac80970565cf412c1751ed0af62#8d6ff4f5aa8a8e6d1ae5dc974dfc827d83254f572f275d60186e49e45c9bcc4d": {
+      "source_identity": "b496fb9a22ef3da3c2edf2d056a3016172b60ac80970565cf412c1751ed0af62",
+      "copyright_sha256": "8d6ff4f5aa8a8e6d1ae5dc974dfc827d83254f572f275d60186e49e45c9bcc4d",
+      "redistributable": true,
+      "license": "BSD-3-Clause",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "upstream-notices/debian/copyright",
+      "conditions": [
+        "Preserve the complete installed Debian copyright notice, original per-file/source notices and original upstream license texts.",
+        "Retain exact authenticated Debian source sets, patches and build/install inputs with binary releases.",
+        "Do not use upstream author or contributor names for endorsement."
+      ],
+      "scope": "Exact python-oauthlib 3.2.2-1+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "original_notice_files": [
+        {
+          "member": "LICENSE",
+          "sha256": "3d1e12d8ac52c0b6c148af6d291f72400b8720ed16c0ac4a89868b6d14b1c939"
+        },
+        {
+          "member": "debian/copyright",
+          "sha256": "8d6ff4f5aa8a8e6d1ae5dc974dfc827d83254f572f275d60186e49e45c9bcc4d"
+        }
+      ]
+    },
+    "rsyslog@8.2302.0-1+deb12u2#c9abbd9cf4565ad1379857f75c415493cc2cfce770c72f7830efec3e7e3f96d3#73eea0d41d1b20a0a9428bbc0a3127c65abdd46db4b700fb8e8b0e884f6cffdd": {
+      "source_identity": "c9abbd9cf4565ad1379857f75c415493cc2cfce770c72f7830efec3e7e3f96d3",
+      "copyright_sha256": "73eea0d41d1b20a0a9428bbc0a3127c65abdd46db4b700fb8e8b0e884f6cffdd",
+      "redistributable": true,
+      "license": "Apache-2.0 AND LGPL-3.0-or-later AND GPL-3.0-or-later AND BSD-3-Clause",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Preserve all original copyright, exact source-file scopes, full grants, disclaimers, alternatives and exceptions in the corresponding source and installed binary documentation.",
+        "Accompany binaries with exact preferred corresponding source, Debian changes, configuration and complete build/install scripts; retain all full applicable license texts and permit recipient library replacement and relinking.",
+        "Preserve modification notices and authorship, and do not imply endorsement or use protected names to promote modified software."
+      ],
+      "scope": "Exact rsyslog 8.2302.0-1+deb12u2 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "LICENSES/LGPL-3.0.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+        }
+      ]
+    },
+    "shadow@1:4.13.1+dfsg1-0+deb12u1#caffa89ba4b3b331a4ca3d64622074b3309f15be3d819f57fd94e4e2a01a31f3#a4c3e5b19700dd3cc5961663d204bd7150f65f913314682aede5931548c436d5": {
+      "redistributable": true,
+      "source_identity": "caffa89ba4b3b331a4ca3d64622074b3309f15be3d819f57fd94e4e2a01a31f3",
+      "copyright_sha256": "a4c3e5b19700dd3cc5961663d204bd7150f65f913314682aede5931548c436d5",
+      "license": "BSD-3-Clause AND GPL-1.0-only AND GPL-2.0-or-later AND LicenseRef-shadow-public-domain",
+      "declared_licenses": [
+        "public-domain",
+        "BSD-3-clause",
+        "GPL-1",
+        "GPL-2+"
+      ],
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "scope": "Exact shadow 1:4.13.1+dfsg1-0+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain complete original copyright, permission, disclaimer, nonendorsement and separately scoped exception notices in sources and binary documentation. Provide exact preferred sources, patches, configuration and build/install recipes.",
+        "Preserve version1-only manual/document permissions and complete GPL1 text supplied with the corresponding base-files source/common-license material. Do not collapse these notices into GPL2. Keep the dfsg exclusion of contrib/atudel and all public-domain and BSD author notices."
+      ]
+    },
+    "strongswan@5.9.8-5+deb12u7#e3772ec7827afd800fa6c5b6f8ec8e1737b55f1dd72bf2563bfc516b78032fd5#246fe376bfbfd9c223fd0573341d24ebe044b4c6a2610cb30989b1db197dcafd": {
+      "source_identity": "e3772ec7827afd800fa6c5b6f8ec8e1737b55f1dd72bf2563bfc516b78032fd5",
+      "copyright_sha256": "246fe376bfbfd9c223fd0573341d24ebe044b4c6a2610cb30989b1db197dcafd",
+      "evidence_member": "copyright",
+      "redistributable": true,
+      "license": "GPL-3.0-or-later WITH LicenseRef-StrongSwan-OpenSSL-LGPL-exception AND MIT AND BSD-3-Clause AND LicenseRef-SSLeay-original-source-permission",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Native-parent-originals/strongswan/original-package-copyright.txt",
+          "sha256": "246fe376bfbfd9c223fd0573341d24ebe044b4c6a2610cb30989b1db197dcafd"
+        },
+        {
+          "path": "LICENSES/GPL-2.0.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "path": "LICENSES/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "LICENSES/StrongSwan-original-LICENSE.txt",
+          "sha256": "2292e21797754548dccdef9eef6aee7584e552fbd890fa914e1de8d3577d23f0"
+        },
+        {
+          "path": "LICENSES/Native-parent-originals/strongswan/original-root-COPYING",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "path": "LICENSES/Native-parent-originals/strongswan/original-root-LICENSE",
+          "sha256": "2292e21797754548dccdef9eef6aee7584e552fbd890fa914e1de8d3577d23f0"
+        }
+      ],
+      "conditions": [
+        "The observed native python3-vici source is the authenticated Stream StrongSwan5.9.11 tree, distinct from separately shipped Debian5.9.8 packages. Its original package copyright is byte-identical to the previously reviewed StrongSwan notice; that original notice review is inherited, not claimed as new.",
+        "Original source LICENSE selects GPL2 or later and explicitly permits its stated LGPL/OpenSSL/SSLeay combination, requiring the other corresponding sources. Choosing GPL3 does not grant additional permissions for unrelated libraries. Preserve BSD advertising clauses and the original RSA MD5 derived-from phrase. Keep actual per-file terms and OpenSSL exception unchanged."
+      ],
+      "reviewed_on": "2026-12-20",
+      "scope": "Exact strongswan 5.9.8-5+deb12u7 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "util-linux@2.38.1-5+deb12u4#b4f1f87667da29ecef3616610c0c1d5f2292a5687f8e6872a3d401c3fa7b286f#30539a2df6a89d844f43c727505a3193a60515f8ec6cdede8cc515ed22941d1c": {
+      "redistributable": true,
+      "source_identity": "b4f1f87667da29ecef3616610c0c1d5f2292a5687f8e6872a3d401c3fa7b286f",
+      "copyright_sha256": "30539a2df6a89d844f43c727505a3193a60515f8ec6cdede8cc515ed22941d1c",
+      "license": "GPL-2.0-only AND GPL-2.0-or-later AND GPL-3.0-or-later AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND BSD-4-Clause AND MIT AND LicenseRef-BSLA AND LicenseRef-public-domain",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "scope": "Exact util-linux 2.38.1-5+deb12u4 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files.",
+      "conditions": [
+        "Retain complete original attribution, permissions, exceptions, disclaimers, advertising acknowledgements and modifications in source and binary materials; provide exact preferred sources, patches and complete configuration/build/install inputs.",
+        "Keep GNU2-only utilities distinct from GNU2-or-later/GNU3 programs; retain LGPL2.1 library and LGPL3 Python binding scopes. Use LGPL2.1 for version-unspecified LGPL scopes rather than imposing an incompatible library upgrade on GNU2-only programs. Preserve explicit public-domain and separate MIT/BSD/BSLA notices and original advertising acknowledgements."
+      ],
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Additional-third-party-acknowledgements.txt",
+          "sha256": "6ac4a4126f89e1c7ac3362d9cfa84dc576a9423fc14c6f66a6c4fa8168869dc6"
+        }
+      ]
+    },
+    "wireless-regdb@2026.09.03-1~deb12u1#c88a4888163aed544680b20cdaf5f16e517f221052fdc121f6b6210b008b4133#6914102d6ae511192793390e09457f79f8634be79c52eb5e40a766b007816195": {
+      "source_identity": "c88a4888163aed544680b20cdaf5f16e517f221052fdc121f6b6210b008b4133",
+      "copyright_sha256": "6914102d6ae511192793390e09457f79f8634be79c52eb5e40a766b007816195",
+      "redistributable": true,
+      "license": "ISC",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Preserve complete original upstream/Debian copyright, attribution, permission conditions and disclaimers, including source-file notices and bundled original legal files.",
+        "Provide the exact authenticated original source archives, Debian patches and build/install scripts with the binary distribution; retain every required original legal file in the source inventory."
+      ],
+      "scope": "Exact wireless-regdb 2026.09.03-1~deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "zlib@1:1.2.13.dfsg-1+deb12u1#6c230384154d40549de3514d9eb4456def3dc65e9fe24ff07449f5fa72ac1907#9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6": {
+      "source_identity": "6c230384154d40549de3514d9eb4456def3dc65e9fe24ff07449f5fa72ac1907",
+      "copyright_sha256": "9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6",
+      "redistributable": true,
+      "license": "Zlib",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "conditions": [
+        "Preserve every complete original source/Debian copyright, permission condition and disclaimer, including packaging and named source-file exceptions.",
+        "Distribute exact authenticated original sources, all applied Debian patches and complete build/install recipes with the corresponding binary distribution.",
+        "Preserve complete applicable GPL/LGPL texts and preferred source. Permit replacement/relinking of LGPL libraries as required; no unverified static-link exception is inferred.",
+        "Do not use author names for endorsement. Retain origin/modified-source notices wherever X11, Zlib, Spencer or the original permissive grants require them."
+      ],
+      "scope": "Exact zlib 1:1.2.13.dfsg-1+deb12u1 source identity and installed copyright notice from the fixed Bookworm Security snapshot. The notice matches the previously reviewed bytes. Preserve the complete corresponding source and its applicable original legal files."
+    },
+    "rsync@3.5.0+ds1-0+deb12u1#f9db9edfcb86f90157eac53aff478a4dafd735370fe1fb02526a28228333757d#33a819986929079808c4e85cde279d7f980cbf6e70951cc376f022e8c279159a": {
+      "source_identity": "f9db9edfcb86f90157eac53aff478a4dafd735370fe1fb02526a28228333757d",
+      "copyright_sha256": "33a819986929079808c4e85cde279d7f980cbf6e70951cc376f022e8c279159a",
+      "redistributable": true,
+      "license": "GPL-3.0-only AND GPL-3.0-or-later AND GPL-2.0-only AND GPL-2.0-or-later AND PostgreSQL AND ISC AND FSFULLR AND LicenseRef-Rsync-OpenSSL-xxhash-exception AND LicenseRef-Rsync-permissive-source-notices",
+      "reviewed_on": "2026-12-20",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Native-original-notices/rsync/33a819986929079808c4e85cde279d7f980cbf6e70951cc376f022e8c279159a.txt",
+          "sha256": "33a819986929079808c4e85cde279d7f980cbf6e70951cc376f022e8c279159a"
+        }
+      ],
+      "conditions": [
+        "Retain all copyright and source notices, original permissions, and the scoped OpenSSL/xxhash and Autoconf exceptions. Distribute the exact Debian source, build controls, and patches."
+      ],
+      "scope": "Exact Bookworm Security rsync source and installed Debian copyright notice. The notice matches the original Debian packaging in the authenticated source set."
     }
   },
   "note": "Exact source/notice decisions are checked against each generated candidate inventory. Every missing, stale, unreviewed or non-redistributable component blocks publication. Prototype build or boot evidence does not clear a release."

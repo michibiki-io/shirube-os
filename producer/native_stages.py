@@ -83,7 +83,7 @@ def export_compile(stage, sources, packages, destination, architecture):
             # The signed archive itself is the complete preferred tree. Do
             # not reconstruct it from selectors or export compiler scratch.
             copy_selected(files(sources / RETAINED), material / 'sources' / RETAINED)
-        else:
+        elif job.get('source_origin') != 'debian-security':
             copy_selected(files(sources / job['source']), material / 'sources' / job['source'])
         if job['name'] == 'vyos-http-api-tools':
             copy_selected(files(Path('/build-private') / job['name'] / 'source'),

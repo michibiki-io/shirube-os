@@ -1,6 +1,6 @@
 # NetBird client integration
 
-The initial headless client baseline is v0.82.0. Both public release asset hashes
+The headless client baseline is the official NetBird v0.85.2 release. Both public asset hashes
 are fixed in `source-lock.json`, verified against the upstream checksums file.
 The persistent configuration interface contains only `management-url` (HTTPS)
 and `disable`. There is no persistent `setup-key` node.

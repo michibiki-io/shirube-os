@@ -13,8 +13,8 @@ import time
 from .architecture import ARCHITECTURES, container_runtime
 
 SERVER_IMAGES = {
-    'amd64': 'netbirdio/netbird-server@sha256:a3f620738a83bc98a1cd4508178f82d51f18bb6ad85311767546bac0b6a9c808',
-    'arm64': 'netbirdio/netbird-server@sha256:bfe87ac71c7a4d60afa05056c5c9849f353a6cc6d5fd63a6482ce3dce586000b',
+    'amd64': 'netbirdio/netbird-server@sha256:a5f84f87eaed73f640fe5870f89cdd474658995f268600914bf4a0b1726abe45',
+    'arm64': 'netbirdio/netbird-server@sha256:35913f5150e50122ec02d8e0e8262ac798485a4751928316e04427b0ce3c6614',
 }
 LABEL = 'io.michibiki.shirube.fixture'
 

@@ -135,7 +135,7 @@ def collect_prepared(binary,asset_archive,arch,prepared,output,restore):
     environment=dict(os.environ,GOTOOLCHAIN='local',CGO_ENABLED='0',GOOS='linux',GOARCH=arch,
         GOPROXY='off',GOSUMDB='off',GOCACHE=str(restore/'license-map-cache'),
         GOMODCACHE=str(restore/'license-map-modules'),GOMAXPROCS='2',GOMEMLIMIT='768MiB')
-    selected=subprocess.check_output([str(go),'list','-deps','-json','-mod=vendor',
+    selected=subprocess.check_output([str(go),'list','-buildvcs=false','-deps','-json','-mod=vendor',
         '-tags','load_wgnt_from_rsrc','./client'],cwd=source,env=environment,text=True)
     package_map=internal_package_map(selected,source)
     if package_map['agpl_directory_packages']:

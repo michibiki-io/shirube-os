@@ -91,7 +91,9 @@
     },
     {
       "name": "dropbear",
-      "source": "dropbear_debian_2022.83-1+deb12u1/dropbear"
+      "source": "dropbear-debian-security/dropbear",
+      "source_origin": "debian-security",
+      "stream_patch": "dropbear_debian_2022.83-1+deb12u1/dropbear/debian/patches/0001-Enable-PAM-support.patch"
     },
     {
       "name": "libnftnl",
@@ -129,7 +131,7 @@
     },
     {
       "name": "kernel",
-      "source": "linux-6.6.163",
+      "source": "linux-6.6.166",
       "source_origin": "kernel.org",
       "recipe": "kernel"
     }

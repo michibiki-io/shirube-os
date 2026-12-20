@@ -4,11 +4,11 @@ ARG TARGETARCH
 ENV DEBIAN_FRONTEND=noninteractive OPAMJOBS=2 MAKEFLAGS=-j2 GOMAXPROCS=2
 # APT verifies signed metadata and package hashes. HTTP bootstraps CA certificates.
 RUN rm -f /etc/apt/sources.list.d/debian.sources && \
-    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261105T000000Z/ bookworm main' > /etc/apt/sources.list && \
-    echo 'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261105T000000Z/ bookworm main' >> /etc/apt/sources.list && \
-    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261105T000000Z/ bookworm-updates main' >> /etc/apt/sources.list && \
-    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261105T000000Z/ bookworm-security main' >> /etc/apt/sources.list && \
-    echo 'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261105T000000Z/ bookworm-security main' >> /etc/apt/sources.list && \
+    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261219T000000Z/ bookworm main' > /etc/apt/sources.list && \
+    echo 'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261219T000000Z/ bookworm main' >> /etc/apt/sources.list && \
+    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261219T000000Z/ bookworm-updates main' >> /etc/apt/sources.list && \
+    echo 'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261219T000000Z/ bookworm-security main' >> /etc/apt/sources.list && \
+    echo 'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261219T000000Z/ bookworm-security main' >> /etc/apt/sources.list && \
     apt-get -o APT::Update::Error-Mode=any update && apt-get install -y --no-install-recommends \
       ca-certificates curl minisign git python3 python3-debian python3-setuptools python3-all \
       python3-pip python3-stdeb python3-lxml python3-jinja2 python3-pystache python3-git python3-tomli \
@@ -53,8 +53,8 @@ FROM toolchain AS producer
 # Source collection must cover every suite used by the ISO. Keep source-only
 # indexes outside the compiler stage so this cannot invalidate library caches.
 RUN printf '%s\n' \
-    'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261105T000000Z/ bookworm-updates main' \
-    'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261105T000000Z/ bookworm-backports main' \
+    'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261219T000000Z/ bookworm-updates main' \
+    'deb-src [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261219T000000Z/ bookworm-backports main' \
     >> /etc/apt/sources.list && \
     apt-get -o APT::Update::Error-Mode=any update && \
     apt-get install -y --no-install-recommends initramfs-tools-core && \

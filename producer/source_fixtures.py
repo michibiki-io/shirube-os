@@ -96,6 +96,12 @@ KNOWN['netbird:3c00a97878e6af537d28c3bdd4f42cb4286aa883'] = {
         '629bb00d19fc6041a0d0a26a2606ef67723a2058c8d8163ae26dc25dd29c7b15'
 }
 
+# NetBird 0.85.2 links the same exact quic-go module and preferred export.
+KNOWN['netbird:4e4ed365f7691babb7a44d5d5be85a70784ea8a9'] = {
+    'netbird/linked/inputs/10087b77b6eebf896417f686fe9f7103c345bb45e239c35ce2037e8e4332e515.preferred-source.zip':
+        '629bb00d19fc6041a0d0a26a2606ef67723a2058c8d8163ae26dc25dd29c7b15'
+}
+
 
 # The same seven original public OpenVPN examples already verified for package
 # documentation also occur in its preferred source export. Bind source-only
@@ -104,6 +110,9 @@ KNOWN['debian:'+OPENVPN_SAMPLE_SOURCE_DSC] = {
     'source/sample/'+member.removeprefix('usr/share/doc/openvpn/examples/'): digest
     for member,digest in OPENVPN_PUBLIC_TEST_FILES.items()
 }
+KNOWN['debian:980ae534c92404d3a1cc965fabee6b1a2417b10021eeab7c3bfa36fac30c1ea6'] = (
+    KNOWN['debian:'+OPENVPN_SAMPLE_SOURCE_DSC].copy()
+)
 
 
 def allowed(origin,member,digest):
