@@ -778,6 +778,7 @@ class ArtifactBindingTests(unittest.TestCase):
         for key, value in [('id', 124), ('name', 'wrong'), ('expired', True), ('digest', 'sha256:'+'c'*64), ('expires_at', '2000-01-01T00:00:00Z')]:
             variants.append(dict(original, **{key: value}))
         variants.append(dict(original, workflow_run={'id': 999, 'head_sha': self.commit}))
+        variants.append(dict(original, workflow_run=dict(original['workflow_run'], head_sha='c'*40)))
         for key in original:
             item = dict(original); del item[key]; variants.append(item)
         for item in variants:

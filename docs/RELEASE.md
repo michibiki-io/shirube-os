@@ -696,47 +696,45 @@ upload 応答待ちで中断しましたが、run 44672002992 は再ビルドせ
   an existing strongSwan HA cluster together because the sync protocol version
   changes. [Debian advisory DLA-4992-1](https://security-tracker.debian.org/tracker/DLA-4992-1).
 
-## One-time v2026.03.16 recovery
+## Completed v2026.03.16 recovery (Issues #60 and #62)
 
-The normal [release attempt](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
-validated the assembled draft, then stopped during the Actions upload. The
-temporary workflow restores publication from release ID 490532649 and product
-commit `8f601c57239e4f3bb0d250b0cc3a4085d80cafab` using the existing files.
+[Shirube OS v2026.03.16](https://github.com/michibiki-io/shirube-os/releases/tag/v2026.03.16)
+was published on 2026-12-21 at 12:11:57 UTC as release 490532649. The
+[recovery run](https://github.com/michibiki-io/shirube-os/actions/runs/50796863917)
+validated the assembled draft and published its 178 payloads and two metadata
+files without rebuilding. The tag points to product commit
+`8f601c57239e4f3bb0d250b0cc3a4085d80cafab`. The recovery controller ran at
+`a9615588f3112b876c84d3309ec3b4c7c34db573`.
 
-After the PR checks and review pass, use **Create a merge commit** and put
-`[skip ci]` in the final merge commit message on main. Leave the PR head
-commits free of the directive so PR checks run. The pending product changes
-would otherwise trigger a competing automatic release. Verify no competing
-release is running or queued, then select **Recover v2026.03.16 publication**
-from Actions and run it on main. The directive does not affect manual dispatch.
-[GitHub workflow skip directives](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)
+The original attempt validated the draft and stopped during the Actions upload.
+[Original release attempt](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
 
-The recovery validates every downloaded asset with the pinned product
-validator, uploads a fresh Actions artifact, and publishes the same draft.
-The release notes record the source, controller, upload and digest. Confirm the
-workflow's publication readback, exact source tag and linked artifact before
-retiring the temporary entry point. If verification or upload fails while
-the release is still a draft, dispatch again after resolving the failure. If
-the publication response is uncertain, check the release and tag first.
-After verification, use a normal PR and merge message without the skip
-directive to remove the temporary workflow, producer module and dedicated tests.
-Remove the recovery-only workflow head argument from the artifact validator
-if it has no other callers, and retain the verified recovery run and artifact
-in the release history.
+GitHub reported the upload SHA-256
+`4b6096fd1475b00765c90a80352407d0d031cb1a53d039bea91fedceeecb7400`,
+matching the release notes. [Actions artifact 17436825367](https://github.com/michibiki-io/shirube-os/actions/runs/50796863917/artifacts/17436825367)
+
+The recovery entry point, controller and dedicated tests were retired in
+Issue #62. The former workflow and controller paths remain classified as
+release control so their historical additions and deletions stay recognizable
+to cumulative publication decisions.
 
 ### 日本語
 
-元の実行では組み立て済みドラフトの検証が成功し、Actions へのアップロード中に停止しました。
-一時ワークフローは、既存のリリース ID 490532649 と製品コミット `8f601c5` に固定して公開を再開します。
+[v2026.03.16](https://github.com/michibiki-io/shirube-os/releases/tag/v2026.03.16) は
+2026年12月21日 21:11:57 JST にリリース ID 490532649 として公開しました。
+[復旧実行](https://github.com/michibiki-io/shirube-os/actions/runs/50796863917) で既存の配布物178点と
+メタデータ2点を検証し、再ビルドせずに公開しました。タグは製品コミット
+`8f601c57239e4f3bb0d250b0cc3a4085d80cafab` を指します。復旧処理のコミットは
+`a9615588f3112b876c84d3309ec3b4c7c34db573` です。
 
-PR のチェックとレビューが完了したら、**Create a merge commit** を選び、main に作成する最終マージコミットの
-メッセージにだけ `[skip ci]` を入れます。これにより未公開の製品変更を取り込む通常リリースと復旧の競合を防ぎます。
-通常リリースが実行中・待機中でないことを確認し、Actions の **Recover v2026.03.16 publication** を main で手動実行します。
+初回の公開処理はドラフトの検証後、Actions へのアップロード中に停止しました。
+[初回の公開実行](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
 
-復旧実行は製品コミットの検証器で全資産を照合し、新しい Actions 成果物をアップロードして同じドラフトを公開します。
-公開後の照合、製品コミットを指すタグ、リリース本文の成果物リンクと SHA-256 を確認してから一時ワークフローを撤去します。
-公開前の検証やアップロードで失敗した場合は、ドラフトが残っていることを確認してから再実行します。
-公開結果が不明な場合は、先にリリースとタグを確認します。
-確認後は通常の PR で復旧ワークフロー、コントローラー、専用テストを削除します。
-撤去時のマージメッセージにはスキップ指示を入れません。成果物検証器の復旧用引数は
-他の呼び出し元がなければ削除し、確認済みの復旧実行と成果物はリリース履歴に記録します。
+リリース本文の SHA-256
+`4b6096fd1475b00765c90a80352407d0d031cb1a53d039bea91fedceeecb7400`
+は、GitHub が報告したアップロード時の値と一致しました。
+[Actions 成果物 17436825367](https://github.com/michibiki-io/shirube-os/actions/runs/50796863917/artifacts/17436825367)
+
+Issue #62 で復旧ワークフロー、コントローラー、専用テストを撤去しました。
+累積の公開判定が過去の追加と削除を認識できるよう、復旧ワークフローとコントローラーの
+パスはリリース制御として分類します。

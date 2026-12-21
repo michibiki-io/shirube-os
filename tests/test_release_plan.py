@@ -15,6 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TaxonomyTests(unittest.TestCase):
+    def test_retired_recovery_paths_keep_cumulative_changes_focused(self):
+        controls = ['.github/workflows/recover-release.yml', 'producer/recover_release.py']
+        test_paths = ['tests/test_actions.py', 'tests/test_recover_release.py',
+                      'tests/test_release_plan.py']
+        paths = controls + ['producer/actions.py', 'docs/RELEASE.md'] + test_paths
+        result = policy.classify(paths, policy.declared_consumers(ROOT))
+        self.assertEqual(result['roles'], {
+            'control': sorted(controls + ['producer/actions.py']),
+            'test': test_paths,
+            'docs': ['docs/RELEASE.md'],
+        })
+        self.assertEqual(result['publication'], 'none')
+        self.assertEqual(result['validation'], 'focused')
+        self.assertEqual(result['automatic_execution'], 'focused')
+
     def test_semantic_matrix_and_extension_families(self):
         cases = [(['guest/new-command.sh'], 'publish', 'candidate'),
                  (['source-lock.json'], 'publish', 'candidate'),
