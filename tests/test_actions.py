@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from producer import actions
+from tests.release_push_fixture import resolve_fixture
 
 
 class ActionsTests(unittest.TestCase):
@@ -41,7 +42,7 @@ class ActionsTests(unittest.TestCase):
             return {'id': 123, 'name': f'shirube-os-{self.version}-{self.commit}-1',
                     'expired': False, 'expires_at': '2099-01-01T00:00:00Z',
                     'digest': 'sha256:'+'b'*64,
-                    'workflow_run': {'head_sha': 'c'*40, 'id': 456}}
+                    'workflow_run': {'head_sha': self.commit, 'id': 456, 'repository_id': actions.REPO_ID}}
         if args[:2] in [('release', 'upload'), ('release', 'edit')] or args[:3] == ('api', '--method', 'DELETE'):
             return ''
         self.fail(f'Unexpected GitHub operation: {args}')
@@ -389,7 +390,7 @@ class ActionsTests(unittest.TestCase):
             def git(*args):return 'b'*40
             def run(args,**kwargs):return subprocess.CompletedProcess(args,1 if 'show-ref' in args else 0)
             prior={'draft':False,'prerelease':False,'tag_name':'v2026.03.3','target_commitish':'b'*40}
-            with patch.dict(os.environ,{'GITHUB_EVENT_PATH':str(event),'GITHUB_EVENT_NAME':'pull_request','GITHUB_OUTPUT':str(out)}),\
+            with resolve_fixture(event, GITHUB_OUTPUT=str(out)),\
                 patch.object(actions,'identity'),patch.object(actions,'gh',side_effect=gh),\
                 patch.object(actions,'git',side_effect=git),patch.object(actions,'releases',return_value=[prior]),\
                 patch.object(actions.subprocess,'run',side_effect=run):
@@ -413,14 +414,14 @@ class ActionsTests(unittest.TestCase):
             def git(*args):
                 if args==('status','--porcelain'):return ''
                 return 'a'*40
-            with patch.dict(os.environ,{'GITHUB_EVENT_PATH':str(event),'GITHUB_EVENT_NAME':'pull_request','GITHUB_OUTPUT':str(out)}),patch.object(actions,'gh',side_effect=gh),patch.object(actions,'git',side_effect=git),patch.object(actions,'releases',return_value=[{'draft':False,'target_commitish':'main','tag_name':'v2026.03.0'}]),patch.object(actions,'verify_published') as verify:
+            with resolve_fixture(event, GITHUB_OUTPUT=str(out)),patch.object(actions,'gh',side_effect=gh),patch.object(actions,'git',side_effect=git),patch.object(actions,'releases',return_value=[{'draft':False,'target_commitish':'main','tag_name':'v2026.03.0'}]),patch.object(actions,'verify_published') as verify:
                 actions.resolve();verify.assert_called_once_with('v2026.03.0','a'*40)
             self.assertIn('noop=true',out.read_text())
 
     def test_incomplete_changed_file_pages_fail_before_any_release(self):
         with tempfile.TemporaryDirectory() as temporary:
             event=Path(temporary)/'event.json';event.write_text(json.dumps({'number':1,'pull_request':{'changed_files':2}}))
-            with patch.dict(os.environ,{'GITHUB_EVENT_PATH':str(event)}),patch.object(actions,'gh',return_value=[[{'filename':'README.md', 'status': 'modified'}]]),patch.object(actions,'releases') as releases:
+            with resolve_fixture(event),patch.object(actions,'gh',return_value=[[{'filename':'README.md', 'status': 'modified'}]]),patch.object(actions,'releases') as releases:
                 with self.assertRaises(ValueError):actions.resolve()
                 releases.assert_not_called()
 
@@ -470,8 +471,7 @@ class IndividualCommitTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             event = Path(temporary)/'event.json'
             event.write_text(json.dumps({'action': 'closed', 'number': 1, 'pull_request': self.pr}))
-            with patch.dict(os.environ, {'GITHUB_EVENT_PATH': str(event),
-                                        'GITHUB_EVENT_NAME': 'pull_request'}), \
+            with resolve_fixture(event), \
                     patch.object(actions, 'identity') as identity, \
                     patch.object(actions, 'emit') as emit, \
                     patch.object(actions, 'releases', return_value=[]), \
@@ -498,7 +498,7 @@ class IndividualCommitTests(unittest.TestCase):
                 self.pr['commits'] = count
                 self.pages = self.comparison(count)
                 with patch.object(actions, 'gh', return_value=self.pages) as api:
-                    commits = actions.individual_commits(self.pr)
+                    commits = actions.individual_commits(self.pr, self.base)
                 api.assert_called_once_with('api', '--paginate', '--slurp',
                     f'repos/{actions.REPO}/compare/{self.base}...{self.head}?per_page=100',
                     json_result=True)
@@ -527,30 +527,6 @@ class IndividualCommitTests(unittest.TestCase):
                         for page in self.pages:
                             page['merge_base_commit']['sha'] = '9'*40
                     self.resolve()
-
-    def test_missing_or_invalid_event_identity_and_count_fail_before_reservation(self):
-        original = copy.deepcopy(self.pr)
-        for field in ['base', 'head']:
-            for value in [None, '', 'a'*39, 'a'*41, 'g'*40, 123, True]:
-                with self.subTest(field=field, value=value):
-                    self.pr = copy.deepcopy(original)
-                    self.pr[field]['sha'] = value
-                    self.resolve(ValueError)
-            with self.subTest(field=field, missing_sha=True):
-                self.pr = copy.deepcopy(original)
-                del self.pr[field]['sha']
-                self.resolve(ValueError)
-        for value in [None, 0, -1, True, False, '1', 1.0]:
-            with self.subTest(count=value):
-                self.pr = copy.deepcopy(original)
-                self.pr['commits'] = value
-                self.resolve(ValueError)
-        self.pr = copy.deepcopy(original)
-        del self.pr['commits']
-        self.resolve(ValueError)
-        self.pr = copy.deepcopy(original)
-        del self.pr['head']
-        self.resolve(ValueError)
 
     def test_incomplete_or_inconsistent_comparison_fails_before_reservation(self):
         self.pr['commits'] = 258
@@ -638,8 +614,7 @@ class ReleaseReservationTests(unittest.TestCase):
                 'merged': True, 'changed_files': 1, 'commits': 1,
                 'base': {'ref': 'main', 'sha': 'e'*40}, 'head': {'sha': commit},
                 'merge_commit_sha': commit}}))
-            with patch.dict(os.environ, {'GITHUB_EVENT_PATH': str(event),
-                                        'GITHUB_EVENT_NAME': 'pull_request'}), \
+            with resolve_fixture(event), \
                     patch.object(actions, 'identity'), patch.object(actions, 'emit') as emit, \
                     patch.object(actions, 'gh', side_effect=gh), \
                     patch.object(actions, 'git', side_effect=git), \
@@ -884,8 +859,7 @@ class ReleaseImpactTests(unittest.TestCase):
                 event = copy.deepcopy(self.event)
                 event['pull_request']['changed_files'] = count
                 payload = Path(tmp)/'event.json';payload.write_text(json.dumps(event))
-                with patch.dict(os.environ, {'GITHUB_EVENT_PATH': str(payload),
-                                             'GITHUB_EVENT_NAME': 'pull_request_target'}), \
+                with resolve_fixture(payload), \
                      patch.object(actions, 'gh', return_value=pages) as gh, \
                      patch.object(actions, 'emit') as emit, patch.object(actions, 'identity') as identity, \
                      patch.object(actions, 'releases') as releases, \
@@ -897,14 +871,3 @@ class ReleaseImpactTests(unittest.TestCase):
                         operation.assert_not_called()
                     gh.assert_called_once_with('api', '--paginate', '--slurp',
                                                f'repos/{actions.REPO}/pulls/34/files', json_result=True)
-
-    def test_all_trusted_event_guards_remain_required(self):
-        variants = [('push', self.event)]
-        for field, value in [('merged', False), ('merge_commit_sha', 'a'*39),
-                             ('merge_commit_sha', 'not-a-sha'), ('base', {'ref': 'other'})]:
-            event=copy.deepcopy(self.event);event['pull_request'][field]=value
-            variants.append(('pull_request_target', event))
-        event=copy.deepcopy(self.event);event['action']='opened';variants.append(('pull_request_target', event))
-        for name, event in variants:
-            with self.subTest(name=name, event=event):
-                self.assertFalse(actions.eligible(name, event, ['event-admission']))

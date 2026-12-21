@@ -1,7 +1,6 @@
 name: Build and release images
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [main]
 cache-mode: read
 permissions:
@@ -11,14 +10,41 @@ concurrency:
   queue: max
   cancel-in-progress: false
 jobs:
+  admission:
+    if: github.repository == 'michibiki-io/shirube-os' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr-number: ${{ steps.merge.outputs.pr-number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        name: Verify the merged PR for the protected main push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m producer.actions admit
+      - name: Validate exact merged source before expensive builds
+        run: |
+          python3 -m unittest discover -s tests -v
+          bash -n scripts/build-packages.sh scripts/build-release.sh containers/native/package.sh
   resolve:
-    if: github.event.pull_request.merged == true
+    needs: admission
+    env:
+      SHIRUBE_RELEASE_PR: ${{ needs.admission.outputs.pr-number }}
     timeout-minutes: 15
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       pull-requests: read
     outputs:
+      pr-number: ${{ needs.admission.outputs.pr-number }}
       eligible: ${{ steps.plan.outputs.eligible }}
       noop: ${{ steps.plan.outputs.noop }}
       publication: ${{ steps.plan.outputs.publication }}
@@ -30,16 +56,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
-          # Closed + merged guard; this is the base-repository merge SHA, never the fork head.
-          allow-unsafe-pr-checkout: true
           persist-credentials: false
           clean: false
-      - name: Validate exact merged source before expensive builds
-        run: |
-          python3 -m unittest discover -s tests -v
-          bash -n scripts/build-packages.sh scripts/build-release.sh containers/native/package.sh
       - id: plan
         name: Resolve merged commit and version once
         env:
@@ -67,6 +87,7 @@ jobs:
       cache-mode: warm
       purpose: release
       producer-kind: build
+      source-pr: ${{ needs.resolve.outputs.pr-number }}
   candidate-validation:
     cache-mode: read
     needs: resolve
@@ -81,14 +102,18 @@ jobs:
       cache-mode: warm
       purpose: validation
       producer-kind: candidate-validation
+      source-pr: ${{ needs.resolve.outputs.pr-number }}
   seed-plan:
     needs: resolve
+    env:
+      SHIRUBE_RELEASE_PR: ${{ needs.resolve.outputs.pr-number }}
     if: needs.resolve.outputs.publication != 'publish' && needs.resolve.outputs.automatic-execution == 'focused'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       selected: ${{ steps.probe.outputs.selected }}
       status: ${{ steps.probe.outputs.status }}
@@ -97,7 +122,6 @@ jobs:
         with:
           ref: ${{ needs.resolve.outputs.commit }}
           fetch-depth: 0
-          allow-unsafe-pr-checkout: true
           persist-credentials: false
       - name: Read this run's complete merged PR inventory
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -136,6 +160,7 @@ jobs:
       version: ${{ needs.resolve.outputs.version }}
       purpose: seed
       producer-kind: automatic-seed
+      source-pr: ${{ needs.resolve.outputs.pr-number }}
       architectures: ${{ needs.seed-plan.outputs.selected }}
       cache-mode: warm
   candidate-check:
@@ -149,7 +174,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
-          allow-unsafe-pr-checkout: true
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -163,6 +187,8 @@ jobs:
           SHIRUBE_PUBLICATION_DECISION: ${{ needs.resolve.outputs.publication }}
         run: python3 -m producer.actions validate_candidates
   stage:
+    env:
+      SHIRUBE_RELEASE_PR: ${{ needs.resolve.outputs.pr-number }}
     needs: [resolve, build, candidate-check]
     if: ${{ !cancelled() && needs.resolve.result == 'success' && needs.build.result == 'success' && needs.candidate-check.result == 'success' && needs.resolve.outputs.publication == 'publish' && needs.resolve.outputs.eligible == 'true' && needs.resolve.outputs.noop == 'false' }}
     strategy:
@@ -179,7 +205,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
-          allow-unsafe-pr-checkout: true
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -195,6 +221,8 @@ jobs:
           SHIRUBE_SOURCE_COMMIT: ${{ needs.resolve.outputs.commit }}
         run: python3 -m producer.actions stage
   publish:
+    env:
+      SHIRUBE_RELEASE_PR: ${{ needs.resolve.outputs.pr-number }}
     timeout-minutes: 30
     needs: [resolve, build, stage, candidate-check]
     if: always() && needs.resolve.result == 'success' && needs.resolve.outputs.eligible == 'true' && needs.resolve.outputs.noop != 'true' && needs.build.result == 'success' && needs.stage.result == 'success' && needs.candidate-check.result == 'success'
@@ -207,8 +235,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
-          # Closed + merged guard; this is the base-repository merge SHA, never the fork head.
-          allow-unsafe-pr-checkout: true
+          fetch-depth: 0
           persist-credentials: false
           clean: false
       - name: Verify both candidates, sources, checksums and every required gate
@@ -237,7 +264,7 @@ jobs:
         run: python3 -m producer.actions promote
   evidence:
     needs: [resolve, build, candidate-validation, seed-plan, kernel-seed, candidate-check, stage, publish]
-    if: always() && github.event.pull_request.merged == true
+    if: always() && needs.resolve.outputs.plan-artifact != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -245,8 +272,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
-          allow-unsafe-pr-checkout: true
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -256,7 +282,7 @@ jobs:
         env:
           SHIRUBE_PLAN_DIRECTORY: ${{ runner.temp }}/release-plan
           SHIRUBE_JOB_RESULTS: ${{ toJSON(needs) }}
-          SHIRUBE_SOURCE_COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+          SHIRUBE_SOURCE_COMMIT: ${{ github.sha }}
         run: python3 -m producer.actions evidence
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()

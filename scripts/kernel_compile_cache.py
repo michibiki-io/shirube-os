@@ -22,22 +22,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.import_release_stage import API
 from producer.sources import sha256
 
+from producer.release_event import REPO, REPO_ID, admitted_pr_number, merged_to_main, push_before, same_repo
+
 # Source capability declaration: host readers plus an explicitly opted-in export
 # in run-native-stage/inner engine. Workflows inspect this literal without import.
 KERNEL_CACHE_CONTRACT = 'reader-v1-explicit-export'
 
-REPO = 'michibiki-io/shirube-os'
-REPO_ID = 1449410161
 LIMIT = 2 * 1024**3
 # Kind -> top-level workflow, event, exact reusable job prefix.
 PRODUCER_KINDS = {
-    'build': ('release.yml', 'pull_request_target', 'build'),
-    'candidate-validation': ('release.yml', 'pull_request_target', 'candidate-validation'),
+    'build': ('release.yml', 'push', 'build'),
+    'candidate-validation': ('release.yml', 'push', 'candidate-validation'),
     'validate-main': ('validate-staged.yml', 'workflow_dispatch', 'validate-main'),
     'manual-seed': ('kernel-seed.yml', 'workflow_dispatch', 'seed'),
-    'automatic-seed': ('release.yml', 'pull_request_target', 'kernel-seed'),
+    'automatic-seed': ('release.yml', 'push', 'kernel-seed'),
 }
-PRODUCERS = (('release.yml', 'pull_request_target'), ('kernel-seed.yml', 'workflow_dispatch'))
+LEGACY_RELEASE_EVENT = 'pull_request_target'
+# The unindexed fallback still discovers pre-indexed export receipts.
+PRODUCERS = (('release.yml', LEGACY_RELEASE_EVENT), ('kernel-seed.yml', 'workflow_dispatch'))
 INDEX_LIMIT = 64 * 1024
 SEARCH_LIMIT = 10
 
@@ -45,21 +47,6 @@ SEARCH_LIMIT = 10
 def require(value):
     if not value:
         raise ValueError('Kernel compiler producer admission rejected')
-
-
-def same_repo(repo):
-    return repo.get('full_name') == REPO and repo.get('id') == REPO_ID
-
-
-def current_context(env, event, commit):
-    pr = event.get('pull_request', {})
-    require(env.get('CACHE_WRITE') == 'true' and env.get('GITHUB_EVENT_NAME') == 'pull_request_target'
-            and env.get('GITHUB_REPOSITORY') == REPO and env.get('GITHUB_REF') == 'refs/heads/main'
-            and same_repo(event.get('repository', {})) and event.get('action') == 'closed'
-            and pr.get('state') == 'closed' and pr.get('merged') is True
-            and pr.get('base', {}).get('ref') == 'main' and same_repo(pr.get('base', {}).get('repo', {}))
-            and re.fullmatch('[0-9a-f]{40}', commit) and pr.get('merge_commit_sha') == commit)
-    return pr
 
 
 def seed_context(env, event, commit):
@@ -85,12 +72,8 @@ def consumer_context(env, event, commit):
         require(ref.startswith('refs/heads/') and len(ref) > len('refs/heads/'))
         if ref == 'refs/heads/main':
             require(commit == env['GITHUB_SHA'])
-    elif name == 'pull_request_target':
-        require(event.get('action') == 'closed' and pr.get('state') == 'closed'
-                and pr.get('merged') is True and ref == 'refs/heads/main'
-                and pr.get('base', {}).get('ref') == 'main'
-                and same_repo(pr.get('base', {}).get('repo', {}))
-                and commit == pr.get('merge_commit_sha'))
+    elif name == 'push':
+        push_before(env, event, commit)
     elif name == 'pull_request':
         require(event.get('action') == 'labeled'
                 and event.get('label', {}).get('name') in {'validate-staged', 'validate-staged-warm'}
@@ -119,7 +102,10 @@ def verify_producer(api, run, artifact, receipt, architecture):
     require(kind in PRODUCER_KINDS)
     workflow, event, prefix = PRODUCER_KINDS[kind]
     seed = event == 'workflow_dispatch'
-    require(workflow_path(run.get('path'), workflow) and run.get('event') == event)
+    run_event = run.get('event')
+    legacy_release = event == 'push' and run_event == LEGACY_RELEASE_EVENT
+    require(workflow_path(run.get('path'), workflow) and (run_event == event or legacy_release))
+    require(run_event != 'push' or modern)
     require(run.get('status') == 'completed' and run.get('conclusion') == 'success'
             and same_repo(run.get('repository', {})) and same_repo(run.get('head_repository', {})))
     common = {'schema_version', 'source_commit', 'run_id', 'run_attempt',
@@ -156,11 +142,13 @@ def verify_producer(api, run, artifact, receipt, architecture):
     else:
         require(type(receipt['source_pr']) is int and receipt['source_pr'] > 0)
         pr = api.json(f"pulls/{receipt['source_pr']}")
-        require(pr.get('state') == 'closed' and pr.get('merged') is True and pr.get('merge_commit_sha') == commit
-                and pr.get('base', {}).get('ref') == 'main' and same_repo(pr.get('base', {}).get('repo', {}))
-                and pr.get('head', {}).get('sha') == run.get('head_sha')
-                and pr.get('head', {}).get('ref') == run.get('head_branch')
-                and instant(pr['merged_at']) <= instant(run['created_at']))
+        require(merged_to_main(pr, commit) and instant(pr['merged_at']) <= instant(run['created_at']))
+        if legacy_release:
+            require(pr.get('head', {}).get('sha') == run.get('head_sha')
+                    and pr.get('head', {}).get('ref') == run.get('head_branch'))
+        else:
+            require(run.get('head_sha') == commit and run.get('head_branch') == 'main')
+
     owner = artifact.get('workflow_run', {})
     require(owner.get('id') == run['id'] and owner.get('repository_id') == REPO_ID
             and owner.get('head_sha') == run['head_sha'] and artifact.get('expired') is False
@@ -244,10 +232,8 @@ def producer_context(env, event, commit):
     if name == 'workflow_dispatch':
         require(commit == env.get('GITHUB_SHA') == env.get('GITHUB_WORKFLOW_SHA'))
     else:
-        pr = event.get('pull_request', {})
-        require(event.get('action') == 'closed' and pr.get('state') == 'closed' and pr.get('merged') is True
-                and pr.get('merge_commit_sha') == commit and pr.get('base', {}).get('ref') == 'main'
-                and same_repo(pr.get('base', {}).get('repo', {})))
+        push_before(env, event, commit)
+        admitted_pr_number(env)
     return kind
 
 
@@ -315,7 +301,9 @@ def find_index(api, architecture, key):
                 # Reject foreign/unsupported contexts before fetching any ZIP.
                 require(same_repo(run.get('repository', {})) and same_repo(run.get('head_repository', {})))
                 require(any(workflow_path(run.get('path'), w) and run.get('event') == e
-                            for w, e, _ in PRODUCER_KINDS.values()))
+                            for w, e, _ in PRODUCER_KINDS.values())
+                        or (workflow_path(run.get('path'), 'release.yml')
+                            and run.get('event') == LEGACY_RELEASE_EVENT))
                 if run.get('status') != 'completed':
                     unknown = True
                     continue
@@ -426,23 +414,20 @@ def main():
                 and receipt['source_commit'] == args.commit and receipt['architecture'] == args.architecture
                 and receipt['run_id'] == int(os.environ['GITHUB_RUN_ID'])
                 and receipt['run_attempt'] == int(os.environ['GITHUB_RUN_ATTEMPT']))
+        if os.environ['GITHUB_EVENT_NAME'] == 'push':
+            require(type(receipt.get('source_pr')) is int
+                    and receipt['source_pr'] == admitted_pr_number(os.environ))
         validate_measurements(receipt, args.architecture)
         identity = int(os.environ['EXPORT_ARTIFACT_ID'])
         artifact = uploaded_export_metadata(api, identity)
         validate_artifact(artifact, limit=LIMIT + 1024**2)
         output_digest = os.environ['EXPORT_ARTIFACT_DIGEST']
         require(re.fullmatch('[0-9a-f]{64}', output_digest) is not None)
-        # A merged pull_request_target run belongs to the PR head, while the
-        # compiled source is its merge commit. The trusted event supplies that
-        # run identity; dispatch runs instead belong to their exact source.
-        run_sha = (event.get('pull_request', {}).get('head', {}).get('sha', '')
-                   if PRODUCER_KINDS[kind][1] == 'pull_request_target' else args.commit)
-        require(re.fullmatch('[0-9a-f]{40}', run_sha) is not None)
         require(artifact['id'] == identity and artifact['digest'] == 'sha256:'+output_digest
                 and artifact['name'] == export_name(args.architecture, int(os.environ['GITHUB_RUN_ATTEMPT']))
                 and artifact['workflow_run']['id'] == int(os.environ['GITHUB_RUN_ID'])
                 and artifact['workflow_run']['repository_id'] == REPO_ID
-                and artifact['workflow_run']['head_sha'] == run_sha)
+                and artifact['workflow_run']['head_sha'] == args.commit)
         record = dict(schema_version=1, receipt=receipt, export_artifact=artifact_binding(artifact))
         (directory/'index.json').write_text(json.dumps(record, sort_keys=True)+'\n')
         print('index-name='+index_name(args.architecture, receipt['coverage_key']))
@@ -457,8 +442,8 @@ def main():
                        coverage_key=key(Path('.'), args.architecture), measured=measured,
                        run_id=int(os.environ['GITHUB_RUN_ID']), run_attempt=int(os.environ['GITHUB_RUN_ATTEMPT']),
                        architecture=args.architecture, export_sha256=sha256(archive), export_bytes=archive.stat().st_size)
-        if PRODUCER_KINDS[kind][1] == 'pull_request_target':
-            receipt['source_pr'] = event['pull_request']['number']
+        if PRODUCER_KINDS[kind][1] == 'push':
+            receipt['source_pr'] = admitted_pr_number(os.environ)
         validate_measurements(receipt, args.architecture)
         (directory / 'provenance.json').write_text(json.dumps(receipt, sort_keys=True) + '\n')
 

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 import zipfile
+from tests.release_push_fixture import push
 
 from component_fixture import component_project
 from producer.component_inputs import CACHEABLE, outer_key
@@ -50,13 +51,10 @@ class ImportTests(unittest.TestCase):
         self.zip = self.root/'fixture.zip'
         self.make_zip()
         self.entry['transfer'] = {k:self.meta[k] for k in ('bytes','sha256')}
-        self.env = {'GH_TOKEN':'fixture-only','CACHE_WRITE':'true','CACHE_MODE':'warm','CACHE_HIT':'',
-            'GITHUB_REPOSITORY':importer.REPOSITORY, 'GITHUB_EVENT_NAME':'pull_request_target',
-            'GITHUB_REF':'refs/heads/main'}
-        repo = {'id':importer.REPOSITORY_ID,'full_name':importer.REPOSITORY}
         self.commit = 'c'*40
-        self.event = {'repository':repo,'action':'closed','pull_request':{'state':'closed','merged':True,
-            'merge_commit_sha':self.commit,'base':{'ref':'main','repo':repo}}}
+        env, self.event = push(self.commit)
+        self.env = dict(env, GH_TOKEN='fixture-only', CACHE_WRITE='true', CACHE_MODE='warm', CACHE_HIT='')
+        repo = self.event['repository']
         self.cache = self.root/'cache'
         self.run = {'id':importer.RUN,'workflow_id':self.manifest['workflow_id'],
             'path':self.manifest['workflow_path'],'event':'pull_request_target','run_attempt':1,
@@ -188,15 +186,14 @@ class ImportTests(unittest.TestCase):
 
     def test_negative_current_contexts_and_scope_never_fetch(self):
         for key,values in {'CACHE_WRITE':['false',''],'CACHE_MODE':['cold','bad'], 'CACHE_HIT':['true'],
-            'GITHUB_EVENT_NAME':['workflow_dispatch','pull_request','push'],
+            'GITHUB_EVENT_NAME':['workflow_dispatch','pull_request','pull_request_target'],
             'GITHUB_REPOSITORY':['fork/shirube-os'],'GITHUB_REF':['refs/heads/feature/x']}.items():
             for value in values:
                 with self.subTest(key=key,value=value), self.assertRaises(ValueError):
                     self.invoke(env={**self.env,key:value})
-        for path,value in [(('action',),'opened'),(('repository','id'),1),
-                (('pull_request','merged'),False),(('pull_request','state'),'open'),
-                (('pull_request','base','ref'),'feature'),(('pull_request','base','repo','id'),2),
-                (('pull_request','merge_commit_sha'),'e'*40)]:
+        for path,value in [(('forced',),True), (('repository','id'),1),
+                           (('ref',),'refs/heads/feature'), (('deleted',),True),
+                           (('before',),'0'*40), (('after',),'e'*40)]:
             event=copy.deepcopy(self.event); parent=event
             for key in path[:-1]: parent=parent[key]
             parent[path[-1]]=value
@@ -484,13 +481,13 @@ class WorkflowImportTests(unittest.TestCase):
             self.assertLess(job['steps'].index(restore),job['steps'].index(step))
             self.assertLess(job['steps'].index(step),job['steps'].index(execute))
             for admitted in ('true','false'):
-                for event in ('pull_request_target','pull_request','workflow_dispatch'):
+                for event in ('push','pull_request_target','pull_request','workflow_dispatch'):
                     for mode in ('cold','warm'):
                         for hit in ('true','false',''):
                             context={'needs.admission.outputs.cache-write':admitted,'github.event_name':event,
                                 'inputs.cache-mode':mode,'steps.cache.outputs.cache-hit':hit}
                             self.assertEqual(expression_value(step['if'],context),admitted=='true' and
-                                event=='pull_request_target' and mode=='warm' and hit!='true')
+                                event=='push' and mode=='warm' and hit!='true')
             for other in job['steps']:
                 if other is not step:
                     self.assertFalse(any('GH_TOKEN' in node for node in mappings(other)))

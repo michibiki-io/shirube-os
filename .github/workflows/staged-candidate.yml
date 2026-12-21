@@ -17,13 +17,16 @@ on:
       producer-kind:
         type: string
         default: ''
+      source-pr:
+        type: string
+        default: ''
       architectures:
         type: string
         default: amd64,arm64
 # Cache jobs inherit the caller's effective mode and cap; do not set a workflow
 # default here, which would override that inheritance. Other jobs opt into read.
 # Kernel and five component jobs inherit actions:read from supported callers.
-# Component token imports remain writer + pull_request_target gated.
+# Component token imports remain gated by the admitted release push writer.
 # Explicit contents-only grants below keep that token scope out of other jobs.
 jobs:
   admission:
@@ -45,6 +48,7 @@ jobs:
           CACHE_MODE: ${{ inputs.cache-mode }}
           PURPOSE: ${{ inputs.purpose }}
           PRODUCER_KIND: ${{ inputs.producer-kind }}
+          SOURCE_PR: ${{ inputs.source-pr }}
           ARCHITECTURES: ${{ inputs.architectures }}
         run: |
           python3 -I - <<'PYCODE'
@@ -72,13 +76,17 @@ jobs:
               if ref == 'refs/heads/main':
                   require(commit == sha)
                   write = repo == 'michibiki-io/shirube-os' and not seed
-          elif event == 'pull_request_target':
-              pr = data.get('pull_request', {})
-              require(data.get('action') == 'closed' and pr.get('state') == 'closed' and pr.get('merged') is True)
-              require(ref == 'refs/heads/main' and pr.get('base', {}).get('ref') == 'main')
-              require(pr.get('base', {}).get('repo', {}).get('full_name') == repo)
-              require(commit == pr.get('merge_commit_sha'))
-              write = repo == 'michibiki-io/shirube-os' and os.environ['PURPOSE'] == 'release'
+          elif event == 'push':
+              before = data.get('before')
+              require(repo == 'michibiki-io/shirube-os' and data['repository'].get('id') == 1449410161)
+              require(ref == data.get('ref') == 'refs/heads/main'
+                      and os.environ.get('GITHUB_REF_PROTECTED') == 'true')
+              require(all(data.get(flag) is False for flag in ('created', 'deleted', 'forced')))
+              require(isinstance(before, str) and re.fullmatch('[0-9a-f]{40}', before)
+                      and before not in {'0' * 40, commit} and commit != '0' * 40)
+              require(commit == sha == data.get('after') == os.environ.get('GITHUB_WORKFLOW_SHA'))
+              require(re.fullmatch('[1-9][0-9]*', os.environ['SOURCE_PR']))
+              write = os.environ['PURPOSE'] == 'release'
           elif event == 'pull_request':
               pr = data.get('pull_request', {})
               require(data.get('action') == 'labeled')
@@ -89,14 +97,15 @@ jobs:
           else:
               require(False)
           kinds = {
-              'build': ('release.yml', 'pull_request_target', 'release'),
-              'candidate-validation': ('release.yml', 'pull_request_target', 'validation'),
+              'build': ('release.yml', 'push', 'release'),
+              'candidate-validation': ('release.yml', 'push', 'validation'),
               'validate-main': ('validate-staged.yml', 'workflow_dispatch', 'validation'),
               'manual-seed': ('kernel-seed.yml', 'workflow_dispatch', 'seed'),
-              'automatic-seed': ('release.yml', 'pull_request_target', 'seed'),
+              'automatic-seed': ('release.yml', 'push', 'seed'),
           }
           kind = os.environ['PRODUCER_KIND']
           kernel_write = bool(kind)
+          require(event != 'push' or kernel_write)
           if kernel_write:
               require(kind in kinds)
               workflow, allowed_event, purpose = kinds[kind]
@@ -105,8 +114,6 @@ jobs:
               require(os.environ.get('GITHUB_WORKFLOW_REF') == repo + '/.github/workflows/' + workflow + '@refs/heads/main')
               if event == 'workflow_dispatch':
                   require(os.environ.get('GITHUB_WORKFLOW_SHA') == commit == sha)
-              else:
-                  require(data['pull_request']['base']['repo'].get('id') == 1449410161)
           require(not seed or kind in {'manual-seed', 'automatic-seed'})
           selected = os.environ['ARCHITECTURES'].split(',')
           require(bool(selected) and len(set(selected)) == len(selected) and set(selected) <= {'amd64', 'arm64'})
@@ -231,13 +238,14 @@ jobs:
           path: ${{ runner.temp }}/stage-cache
           key: ${{ steps.scope.outputs.key }}
       - name: Import bounded original Release stage on warm miss
-        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'pull_request_target' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'push' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 11
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           STAGE: native
           ARCHITECTURE: ${{ matrix.architecture }}
           SOURCE_COMMIT: ${{ inputs.commit }}
@@ -327,13 +335,14 @@ jobs:
           path: ${{ runner.temp }}/stage-cache
           key: ${{ steps.scope.outputs.key }}
       - name: Import bounded original Release stage on warm miss
-        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'pull_request_target' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'push' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 11
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           STAGE: vpp
           ARCHITECTURE: ${{ matrix.architecture }}
           SOURCE_COMMIT: ${{ inputs.commit }}
@@ -429,13 +438,14 @@ jobs:
           path: ${{ runner.temp }}/stage-cache
           key: ${{ steps.scope.outputs.key }}
       - name: Import bounded original Release stage on warm miss
-        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'pull_request_target' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'push' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 11
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           STAGE: kea
           ARCHITECTURE: ${{ matrix.architecture }}
           SOURCE_COMMIT: ${{ inputs.commit }}
@@ -531,13 +541,14 @@ jobs:
           path: ${{ runner.temp }}/stage-cache
           key: ${{ steps.scope.outputs.key }}
       - name: Import bounded original Release stage on warm miss
-        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'pull_request_target' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'push' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 11
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           STAGE: salt
           ARCHITECTURE: ${{ matrix.architecture }}
           SOURCE_COMMIT: ${{ inputs.commit }}
@@ -633,13 +644,14 @@ jobs:
           path: ${{ runner.temp }}/stage-cache
           key: ${{ steps.scope.outputs.key }}
       - name: Import bounded original Release stage on warm miss
-        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'pull_request_target' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
+        if: needs.admission.outputs.cache-write == 'true' && github.event_name == 'push' && inputs.cache-mode == 'warm' && steps.cache.outputs.cache-hit != 'true'
         timeout-minutes: 11
         env:
           GH_TOKEN: ${{ github.token }}
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           CACHE_MODE: ${{ inputs.cache-mode }}
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           STAGE: runtime
           ARCHITECTURE: ${{ matrix.architecture }}
           SOURCE_COMMIT: ${{ inputs.commit }}
@@ -788,6 +800,7 @@ jobs:
           CACHE_WRITE: ${{ needs.admission.outputs.cache-write }}
           KERNEL_CACHE_WRITE: ${{ needs.admission.outputs.kernel-write }}
           PRODUCER_KIND: ${{ inputs.producer-kind }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           SOURCE_COMMIT: ${{ inputs.commit }}
           ARCHITECTURE: ${{ matrix.architecture }}
           KERNEL_CACHE: ${{ runner.temp }}/kernel-compiler-cache
@@ -812,6 +825,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KERNEL_CACHE_WRITE: ${{ needs.admission.outputs.kernel-write }}
           PRODUCER_KIND: ${{ inputs.producer-kind }}
+          SHIRUBE_RELEASE_PR: ${{ inputs.source-pr }}
           SOURCE_COMMIT: ${{ inputs.commit }}
           ARCHITECTURE: ${{ matrix.architecture }}
           KERNEL_CACHE: ${{ runner.temp }}/kernel-compiler-cache

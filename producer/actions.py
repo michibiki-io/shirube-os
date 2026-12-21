@@ -1,4 +1,4 @@
-"""Trusted merged-PR release orchestration. Never used by untrusted PR CI."""
+"""Trusted main-push release orchestration. Never used by untrusted PR CI."""
 import argparse
 from datetime import datetime, timezone
 import json
@@ -7,12 +7,12 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 from .integration import preflight as integration_preflight
-from .policy import eligible, next_version, release_notes, VERSION_PATTERN, version_parts, require_stream_version
+from .policy import next_version, release_notes, VERSION_PATTERN, version_parts, require_stream_version
+from .release_event import REPO, REPO_ID, admitted_pr_number, is_sha, merged_to_main, push_before
 from .release import validate, RELEASE_ASSET_LIMIT
 from .sources import sha256
-
-REPO = 'michibiki-io/shirube-os'
 
 from . import release_plan
 
@@ -58,6 +58,8 @@ def artifact_evidence(artifact, artifact_id, digest, run_id, attempt, version, c
         raise ValueError('Successful Actions artifact upload evidence is required')
     if (artifact.get('id') != int(artifact_id)
             or artifact.get('workflow_run', {}).get('id') != int(run_id)
+            or artifact.get('workflow_run', {}).get('repository_id') != REPO_ID
+            or artifact.get('workflow_run', {}).get('head_sha') != commit
             or artifact.get('name') != f'shirube-os-{version}-{commit}-{attempt}'
             or artifact.get('expired') is not False
             or artifact.get('digest') != 'sha256:'+digest):
@@ -68,8 +70,6 @@ def artifact_evidence(artifact, artifact_id, digest, run_id, attempt, version, c
             raise ValueError('Actions artifact expired')
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError('Actions artifact expiry is required') from error
-    # workflow_run.head_sha is the PR event head, not the merged build source.
-    # Exact checkout identity and full remote validation establish that source.
 
 
 def release_snapshot(live):
@@ -92,8 +92,9 @@ def unchanged_draft(version, commit, snapshot):
     return live
 
 
-def gh(*args, json_result=False):
-    value = subprocess.check_output(['gh', *args], text=True)
+def gh(*args, json_result=False, timeout=None):
+    options = {'timeout': timeout} if timeout is not None else {}
+    value = subprocess.check_output(['gh', *args], text=True, **options)
     return json.loads(value) if json_result else value
 
 
@@ -171,9 +172,8 @@ def emit(values):
             output.write(f'{key}={encoded}\n')
 
 
-def individual_commits(pr):
-    """Collect complete PR messages using the event's immutable comparison."""
-    base = (pr.get('base') or {}).get('sha')
+def individual_commits(pr, base):
+    """Collect original PR messages relative to the immutable pre-push tip."""
     head = (pr.get('head') or {}).get('sha')
     expected = pr.get('commits')
     if any(not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{40}', sha)
@@ -200,54 +200,137 @@ def individual_commits(pr):
              'message': item['commit']['message']} for item in raw_commits]
 
 
-def resolve():
+def release_pr(number, commit):
+    pr = gh('api', f'repos/{REPO}/pulls/{number}', json_result=True, timeout=25)
+    if (not isinstance(pr, dict) or pr.get('number') != number
+            or not merged_to_main(pr, commit)):
+        raise ValueError('Expected one closed, merged PR for this main push')
+    if (not all(is_sha((pr.get(side) or {}).get('sha')) for side in ('base', 'head'))
+            or any(type(pr.get(field)) is not int or pr[field] <= 0
+                   for field in ('commits', 'changed_files'))):
+        raise ValueError('Incomplete merged PR metadata')
+    return pr
+
+
+def admit():
     event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    pr = event.get('pull_request', {})
-    # The trigger itself excludes direct pushes. Fetch all changed-file pages.
-    number = pr.get('number') or event.get('number')
-    if type(number) is not int or number <= 0:
-        print(json.dumps({'release_impact': 'skip', 'reason': 'missing-pr-number'}, sort_keys=True))
-        emit({'eligible':'false'}); return
-    pages = gh('api', '--paginate', '--slurp', f'repos/{REPO}/pulls/{number}/files', json_result=True)
-    paths = changed_file_paths(pages, pr.get('changed_files'))
-    if not eligible(os.environ['GITHUB_EVENT_NAME'], event, ['event-admission']):
-        emit({'eligible': 'false', 'publication': 'none', 'validation': 'none'}); return
-    commit = pr['merge_commit_sha']
+    commit = os.environ['GITHUB_SHA']
+    before = push_before(os.environ, event, commit)
     identity(commit)
-    decision = release_plan.plan(paths, commit,
-        consumers=release_plan.declared_consumers(Path('.')),
-        run=os.environ.get('GITHUB_RUN_ID', ''), attempt=os.environ.get('GITHUB_RUN_ATTEMPT', ''),
-        inputs=dependency_evidence(paths, commit))
+    subprocess.run(['git', 'merge-base', '--is-ancestor', before, commit], check=True)
+    for delay in (0, 3, 6):
+        if delay:
+            time.sleep(delay)
+        try:
+            pages = gh('api', '--paginate', '--slurp',
+                       f'repos/{REPO}/commits/{commit}/pulls?per_page=100',
+                       json_result=True, timeout=25)
+            if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
+                raise ValueError('Malformed commit-to-PR inventory')
+            candidates = [pr['number'] for page in pages for pr in page
+                          if pr.get('merge_commit_sha') == commit]
+            if len(candidates) != 1 or type(candidates[0]) is not int or candidates[0] <= 0:
+                raise ValueError('Expected one associated PR for the pushed commit')
+            release_pr(candidates[0], commit)
+        except (KeyError, TypeError, AttributeError, ValueError, subprocess.SubprocessError) as error:
+            failure = error
+            continue
+        emit({'pr-number': candidates[0]})
+        return
+    raise ValueError('Merged PR evidence unavailable or ambiguous for the main push') from failure
+
+
+def release_inputs(commit):
+    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+    before = push_before(os.environ, event, commit)
+    pr = release_pr(admitted_pr_number(os.environ), commit)
+    pages = gh('api', '--paginate', '--slurp',
+               f"repos/{REPO}/pulls/{pr['number']}/files", json_result=True)
+    paths = changed_file_paths(pages, pr['changed_files'])
+    return event, before, pr, pages, paths
+
+
+def release_records(existing, commit):
+    """Find the exact owned release and the highest published stable baseline."""
+    matching, published = [], []
+    for record in existing:
+        tag = record['tag_name']
+        if not re.fullmatch(VERSION_PATTERN, tag):
+            continue
+        target = record['target_commitish'] if record['draft'] else git('rev-parse', tag+'^{commit}')
+        if target == commit:
+            matching.append(record)
+        if not record['draft'] and not record.get('prerelease'):
+            published.append((record, target))
+    if len(matching) > 1:
+        raise ValueError('Ambiguous release versions for the merged commit')
+    previous = max(published, key=lambda pair: version_parts(pair[0]['tag_name']), default=(None, None))
+    return matching[0] if matching else None, previous
+
+
+def publication_plan(paths, commit, previous_commit, consumers):
+    trigger = release_plan.classify(paths, consumers)
+    cumulative, commits, accumulated = None, [], None
+    if previous_commit or trigger['publication'] == 'publish':
+        if previous_commit:
+            try:
+                subprocess.run(['git', 'merge-base', '--is-ancestor', previous_commit, commit], check=True)
+            except subprocess.CalledProcessError as error:
+                if error.returncode != 1:
+                    raise
+                raise ValueError('Release target is older than or diverges from the highest published version') from None
+        cumulative, commits = cumulative_history(previous_commit+'..'+commit if previous_commit else commit)
+        effective_paths = sorted(set(paths) | set(cumulative))
+        accumulated = {'baseline': previous_commit, **release_plan.classify(effective_paths, consumers)}
+        if accumulated['publication'] == 'publish':
+            paths = effective_paths
+    decision = release_plan.plan(paths, commit, consumers=consumers,
+                                 run=os.environ.get('GITHUB_RUN_ID', ''),
+                                 attempt=os.environ.get('GITHUB_RUN_ATTEMPT', ''))
+    decision['trigger_impact'] = trigger
+    if accumulated:
+        decision['cumulative'] = accumulated
+        if accumulated['publication'] == 'hold' and decision['publication'] != 'hold':
+            decision.update(publication='hold', reason='cumulative-unknown-role', candidate_only=True, deferred=True)
+            decision['gates']['publication'] = 'skipped-not-required'
+    return decision, commits
+
+
+def resolve():
+    commit = os.environ['GITHUB_SHA']
+    event, before, pr, pages, paths = release_inputs(commit)
+    identity(commit)
+    existing = releases()
+    selected, (previous, previous_commit) = release_records(existing, commit)
+    consumers = release_plan.declared_consumers(Path('.'))
+    published_repeat = selected is not None and not selected['draft']
+    if published_repeat:
+        decision = release_plan.plan(paths, commit, consumers=consumers,
+                                     run=os.environ.get('GITHUB_RUN_ID', ''),
+                                     attempt=os.environ.get('GITHUB_RUN_ATTEMPT', ''))
+        decision.update(publication='publish', reason='already-published-source',
+                        candidate_only=False, deferred=False, execution_deferred_gates=[])
+    else:
+        decision, commits = publication_plan(paths, commit, previous_commit, consumers)
+    decision['dependency_changes'] = dependency_evidence(paths, commit, before)
     decision['gates']['focused'] = 'passed'
-    # Preserve the already validated complete PR inventory for the same-run seed
-    # planner. A last-parent diff loses earlier commits after a rebase merge.
     decision['seed_trigger'] = {
-        'schema_version': 1, 'repository': event.get('repository'),
-        'pr_number': number, 'source_commit': commit,
-        'base_commit': pr.get('base', {}).get('sha'),
-        'head_commit': pr.get('head', {}).get('sha'),
-        'changed_files': pr.get('changed_files'), 'commits': pr.get('commits'),
+        'schema_version': 1, 'repository': event['repository'], 'pr_number': pr['number'],
+        'source_commit': commit, 'before_commit': before,
+        'base_commit': pr['base']['sha'], 'head_commit': pr['head']['sha'],
+        'changed_files': pr['changed_files'], 'commits': pr['commits'],
         'pages': [[{k: item[k] for k in ('filename', 'status', 'previous_filename') if k in item}
                    for item in page] for page in pages],
     }
     save_plan(decision)
-    stream_version=json.loads(Path('source-lock.json').read_text())['stream']['version']
+    stream_version = json.loads(Path('source-lock.json').read_text())['stream']['version']
     if decision['publication'] != 'publish':
         complete_resolution(decision, 'v'+stream_version+'.0')
         return
-    existing = releases()
-    matching=[]
-    for record in existing:
-        if not re.fullmatch(VERSION_PATTERN,record['tag_name']):continue
-        target=record['target_commitish'] if record['draft'] else git('rev-parse',record['tag_name']+'^{commit}')
-        if target==commit:matching.append(record)
-    if len(matching)>1:
-        raise ValueError('Ambiguous release versions for the merged commit')
-    if matching:
-        selected = matching[0]
+    if selected:
         version = selected['tag_name']
-        require_stream_version(version,stream_version)
-        if not selected['draft']:
+        require_stream_version(version, stream_version)
+        if published_repeat:
             verify_published(version, commit)
             decision['gates'].update(candidate='skipped-not-required', aggregate='skipped-not-required', publication='passed')
             decision['published_evidence'] = 'verified-own-source-version-only'
@@ -256,25 +339,7 @@ def resolve():
         require_not_superseded(version, existing)
         integration_preflight(version)
     else:
-        published = [r for r in existing if not r['draft'] and not r['prerelease'] and
-                     re.fullmatch(VERSION_PATTERN,r['tag_name'])]
-        published.sort(key=lambda r:version_parts(r['tag_name']))
-        previous = published[-1] if published else None
-        if previous:
-            previous_commit = git('rev-parse', previous['tag_name']+'^{commit}')
-            subprocess.run(['git','merge-base','--is-ancestor',previous_commit,commit],check=True)
-            revision = previous_commit+'..'+commit
-        else:
-            revision = commit
-        cumulative, commits = cumulative_history(revision)
-        accumulated = release_plan.classify(cumulative, release_plan.declared_consumers(Path('.')))
-        decision['cumulative'] = {'baseline': previous_commit if previous else None, **accumulated}
-        if accumulated['publication'] == 'hold':
-            decision.update(publication='hold', reason='cumulative-unknown-role', candidate_only=True, deferred=True)
-            decision['gates']['publication'] = 'skipped-not-required'
-            complete_resolution(decision, 'v'+stream_version+'.0')
-            return
-        original = individual_commits(pr)
+        original = individual_commits(pr, before)
         present = {c['sha'] for c in commits}
         commits.extend(dict(c, message=c['message']+'\n\nCurrent PR original message')
                        for c in original if c['sha'] not in present)
@@ -282,7 +347,7 @@ def resolve():
         # must advance past those drafts without changing their ownership.
         reserved = [r['tag_name'] for r in existing if r['draft'] and
                     re.fullmatch(VERSION_PATTERN,r['tag_name'])]
-        latest = max([r['tag_name'] for r in published]+reserved,key=version_parts,default=None)
+        latest = max(([previous['tag_name']] if previous else []) + reserved, key=version_parts, default=None)
         version = next_version(latest,stream_version)
         tag_exists=subprocess.run(['git','show-ref','--verify','--quiet','refs/tags/'+version]).returncode==0
         if tag_exists and git('rev-parse',version+'^{commit}')!=commit:
@@ -298,15 +363,14 @@ def resolve():
 
 
 
-def dependency_evidence(paths, commit):
-    """Immutable Git object identities for both sides, not claims of binary equality."""
-    parent = git('rev-parse', commit+'^1')
+def dependency_evidence(paths, commit, before):
+    """Immutable Git object identities at the old and new push tips."""
     def tree(ref):
         raw = subprocess.check_output(['git', 'ls-tree', '-rz', ref])
         return {row.split(b'\t', 1)[1].decode(): row.split(b'\t', 1)[0].decode()
                 for row in raw.split(b'\0') if row}
-    before, after = tree(parent), tree(commit)
-    return {p: {'before': before.get(p, 'absent'), 'after': after.get(p, 'absent')}
+    old, after = tree(before), tree(commit)
+    return {p: {'before': old.get(p, 'absent'), 'after': after.get(p, 'absent')}
             for p in sorted(set(paths))}
 
 
@@ -353,19 +417,23 @@ def save_plan(decision):
 
 
 def require_product_event():
-    """A candidate version string or rerun never authorizes release mutations."""
+    """Recompute write authority from the original push even on a failed-job rerun."""
     if os.environ.get('SHIRUBE_PUBLICATION_DECISION') != 'publish':
         raise ValueError('A resolved product publication decision is required')
-    event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
-    pr = event.get('pull_request', {})
-    if not eligible(os.environ['GITHUB_EVENT_NAME'], event, ['event-admission']):
-        raise ValueError('Product publication event required')
-    paths = changed_file_paths(gh('api', '--paginate', '--slurp',
-        f"repos/{REPO}/pulls/{pr.get('number') or event.get('number')}/files", json_result=True), pr.get('changed_files'))
-    if release_plan.classify(paths, release_plan.declared_consumers(Path('.')))['publication'] != 'publish':
+    commit = os.environ['SHIRUBE_SOURCE_COMMIT']
+    version = os.environ['SHIRUBE_VERSION']
+    _, _, _, _, paths = release_inputs(commit)
+    existing = releases()
+    selected, (_, previous_commit) = release_records(existing, commit)
+    if not selected or selected['tag_name'] != version:
+        raise ValueError('This version is not reserved for the exact release source')
+    if not selected['draft']:
+        return True
+    decision, _ = publication_plan(paths, commit, previous_commit, release_plan.declared_consumers(Path('.')))
+    if decision['publication'] != 'publish':
         raise ValueError('Validation-only or held candidates cannot enter release mutation paths')
-    if pr['merge_commit_sha'] != os.environ.get('SHIRUBE_SOURCE_COMMIT'):
-        raise ValueError('Product source differs from event')
+    require_not_superseded(version, existing)
+    return False
 
 
 def aggregate(root, commit, version):
@@ -434,7 +502,7 @@ def evidence():
     seed_plan = jobs.get('seed-plan', {})
     maintenance_status = seed_plan.get('outputs', {}).get('status', 'not-requested') if isinstance(seed_plan, dict) else 'not-requested'
     final['kernel_seed_status'] = maintenance_status
-    if passed and maintenance_status.startswith('pending-'):
+    if passed and final['status'] != 'validated-publication-held' and maintenance_status.startswith('pending-'):
         final['status'] = 'pending-required-validation' if final['pending_required_gates'] else 'pending-kernel-seed'
 
     # A failed attempted maintenance chain is a failed workflow, independently
@@ -458,7 +526,9 @@ def evidence():
 def stage():
     arch,version,commit = (os.environ[x] for x in ['SHIRUBE_ARCHITECTURE','SHIRUBE_VERSION','SHIRUBE_SOURCE_COMMIT'])
     identity(commit)
-    require_product_event()
+    if require_product_event() is True:
+        verify_published(version, commit)
+        return
     root = Path(os.environ['SHIRUBE_CANDIDATE_DIRECTORY'])
     manifest = validate(root, commit, version, architectures={arch})
     live = require_draft(version, commit)
@@ -558,7 +628,7 @@ def promote():
 
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('command',choices=['resolve','stage','publish','promote','validate_candidates','evidence'])
+    parser=argparse.ArgumentParser(); parser.add_argument('command',choices=['admit','resolve','stage','publish','promote','validate_candidates','evidence'])
     args=parser.parse_args(); globals()[args.command]()
 
 

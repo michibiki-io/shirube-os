@@ -15,6 +15,7 @@ import tempfile
 import unittest
 import zipfile
 from unittest.mock import patch
+from tests.release_push_fixture import push
 
 from producer import kernel_compile_cache as cache
 from producer.signing import verify_module, MAGIC
@@ -410,15 +411,13 @@ class ProducerTests(unittest.TestCase):
                         self.assertFalse((directory/'seed.tar').exists())
 
     def test_interrupted_optional_import_falls_back_without_leaking_or_seed(self):
-        _,_,_,_,pr,_=self.fixture();pr['number']=2
-        event=dict(repository=pr['base']['repo'],action='closed',pull_request=pr)
+        push_env, event = push(number=2)
         for error in [http.client.IncompleteRead(b'private signed URL'),
                       http.client.BadStatusLine('private response'), EOFError('private stream')]:
             with tempfile.TemporaryDirectory() as temp:
                 root=Path(temp); path=root/'event.json';path.write_text(json.dumps(event))
                 destination=root/'cache';output=io.StringIO()
-                env=dict(CACHE_WRITE='true',CACHE_MODE='warm',GITHUB_EVENT_NAME='pull_request_target',
-                         GITHUB_REPOSITORY=host.REPO,GITHUB_REF='refs/heads/main',GITHUB_SHA='a'*40,GITHUB_EVENT_PATH=str(path))
+                env=dict(push_env, CACHE_WRITE='true', CACHE_MODE='warm', GITHUB_EVENT_PATH=str(path))
                 argv=['kernel_compile_cache.py','import','--directory',str(destination),
                       '--architecture','amd64','--commit','a'*40]
                 with patch.object(host.sys,'argv',argv),patch.dict(os.environ,env), \
@@ -452,17 +451,15 @@ class ProducerTests(unittest.TestCase):
         self.assertNotIn('actions/runs/10',calls)
 
     def test_writer_receipt_still_binds_each_architecture(self):
-        _,_,_,_,pr,_=self.fixture();pr['number']=2
-        event=dict(repository=pr['base']['repo'],action='closed',pull_request=pr)
+        push_env, event = push(number=2)
         for arch in ('amd64','arm64'):
             with tempfile.TemporaryDirectory() as temp:
                 root=Path(temp); path=root/'event.json';path.write_text(json.dumps(event))
                 mount=root/'cache';mount.mkdir();(mount/'export.tar').write_bytes(b'writer results')
                 from tests.test_kernel_seed_automatic import measurements
                 (mount/'metrics.json').write_text(json.dumps(measurements(arch)))
-                env=dict(PRODUCER_KIND='build',KERNEL_CACHE_WRITE='true',GITHUB_WORKFLOW_REF=host.REPO+'/.github/workflows/release.yml@refs/heads/main',CACHE_WRITE='true',GITHUB_EVENT_NAME='pull_request_target',
-                         GITHUB_REPOSITORY=host.REPO,GITHUB_REF='refs/heads/main',
-                         GITHUB_EVENT_PATH=str(path),GITHUB_RUN_ID='10',GITHUB_RUN_ATTEMPT='1')
+                env=dict(push_env, PRODUCER_KIND='build', KERNEL_CACHE_WRITE='true',
+                         GITHUB_EVENT_PATH=str(path), GITHUB_RUN_ID='10', GITHUB_RUN_ATTEMPT='1')
                 argv=['cache','receipt','--directory',str(mount),'--architecture',arch,'--commit','a'*40]
                 with patch.dict(os.environ,env),patch.object(host.sys,'argv',argv):host.main()
                 receipt=json.loads((mount/'provenance.json').read_text())
@@ -471,13 +468,14 @@ class ProducerTests(unittest.TestCase):
                 self.assertEqual(receipt['export_sha256'],hashlib.sha256(b'writer results').hexdigest())
 
     def test_current_writer_requires_exact_merged_main_and_existing_admission(self):
-        _,_,_,_,pr,_=self.fixture();pr['number']=2
-        event=dict(repository=pr['base']['repo'],action='closed',pull_request=pr)
-        env=dict(PRODUCER_KIND='build',KERNEL_CACHE_WRITE='true',GITHUB_WORKFLOW_REF=host.REPO+'/.github/workflows/release.yml@refs/heads/main',CACHE_WRITE='true',GITHUB_EVENT_NAME='pull_request_target',GITHUB_REPOSITORY=host.REPO,GITHUB_REF='refs/heads/main')
-        host.current_context(env,event,'a'*40)
-        for key,value in [('CACHE_WRITE','false'),('GITHUB_EVENT_NAME','pull_request'),('GITHUB_REF','refs/heads/feature')]:
+        push_env, event = push(number=2)
+        env=dict(push_env, PRODUCER_KIND='build', KERNEL_CACHE_WRITE='true')
+        self.assertEqual(host.producer_context(env,event,'a'*40), 'build')
+        for key,value in [('KERNEL_CACHE_WRITE','false'),('GITHUB_EVENT_NAME','pull_request'),
+                          ('GITHUB_REF','refs/heads/feature'), ('SHIRUBE_RELEASE_PR','')]:
             changed=dict(env,**{key:value})
-            with self.assertRaises(ValueError):host.current_context(changed,event,'a'*40)
+            with self.assertRaises(ValueError):host.producer_context(changed,event,'a'*40)
+
 
 
 def admit_fixture_seed(payload, directory):
@@ -510,10 +508,8 @@ class ConsumerTests(unittest.TestCase):
     def contexts(self):
         repo = dict(full_name=host.REPO, id=host.REPO_ID)
         env = dict(GITHUB_REPOSITORY=host.REPO, GITHUB_SHA='a'*40, CACHE_WRITE='false')
-        merged = dict(repository=repo, action='closed', pull_request=dict(
-            number=40, state='closed', merged=True, merge_commit_sha='b'*40,
-            base=dict(ref='main', repo=repo)))
-        yield dict(env, GITHUB_EVENT_NAME='pull_request_target', GITHUB_REF='refs/heads/main'), merged, 'b'*40
+        push_env, merged = push()
+        yield dict(push_env, CACHE_WRITE='false'), merged, 'a'*40
         for head_repo in (repo, dict(full_name='fork/shirube-os', id=123)):
             for label in ('validate-staged', 'validate-staged-warm'):
                 pr = dict(repository=repo, action='labeled', label=dict(name=label),
@@ -557,7 +553,7 @@ class ConsumerTests(unittest.TestCase):
     def test_foreign_malformed_unsupported_never_fetch(self):
         for env, event, commit in self.contexts():
             bad = [(dict(env, GITHUB_REPOSITORY='fork/shirube-os'), event, commit),
-                   (dict(env, GITHUB_EVENT_NAME='push'), event, commit),
+                   (dict(env, GITHUB_EVENT_NAME='workflow_run'), event, commit),
                    (dict(env, GITHUB_SHA='main'), event, commit),
                    (dict(env, GITHUB_REF='refs/tags/v1'), event, commit),
                    (env, dict(event, repository=dict(full_name=host.REPO,id=1)), commit),

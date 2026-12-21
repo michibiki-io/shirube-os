@@ -22,20 +22,6 @@ def require_stream_version(version,stream_version):
         raise ValueError('Product release version does not match its pinned Stream baseline')
 
 
-def relevant(paths):
-    # The publication controller removes reviewed non-image paths first.
-    # Every remaining path, including unknown root files, requires a release.
-    return bool(paths)
-
-
-def eligible(event_name, event, paths):
-    pr = event.get('pull_request', {})
-    return (event_name in {'pull_request','pull_request_target'} and event.get('action') == 'closed'
-            and pr.get('merged') is True and pr.get('base', {}).get('ref') == 'main'
-            and bool(re.fullmatch('[0-9a-f]{40}', pr.get('merge_commit_sha') or ''))
-            and relevant(paths))
-
-
 def next_version(previous, stream_version):
     """Stream selects year/month; every new eligible commit advances revision."""
     current=stream_parts(stream_version)

@@ -1,27 +1,9 @@
 import unittest
-from producer.policy import eligible, next_version,require_stream_version
+from producer.policy import next_version, require_stream_version
 from producer.architecture import runner, native, check_elf, check_pe, check_kernel
 
 
 class PolicyTests(unittest.TestCase):
-    def test_only_relevant_merged_pr_is_eligible(self):
-        event = {'action': 'closed', 'pull_request': {'merged': True, 'base': {'ref': 'main'}, 'merge_commit_sha': 'a'*40}}
-        self.assertTrue(eligible('pull_request', event, ['producer/disks.py']))
-        self.assertTrue(eligible('pull_request_target', event, ['producer/disks.py']))
-        self.assertTrue(eligible('pull_request_target', event, ['license-audit.json']))
-        self.assertTrue(eligible('pull_request_target', event, ['NOTICE']))
-        self.assertTrue(eligible('pull_request_target', event, ['scripts/build-release.sh']))
-        self.assertFalse(eligible('push', event, ['producer/disks.py']))
-        # This legacy helper admits event shape; release_plan owns semantic decisions.
-        self.assertTrue(eligible('pull_request', event, ['docs/build.md']))
-        self.assertTrue(eligible('pull_request', event, ['new-root.conf']))
-        self.assertFalse(eligible('pull_request', event, []))
-        event['pull_request']['merged'] = False
-        self.assertFalse(eligible('pull_request', event, ['source-lock.json']))
-        event['pull_request']['merged'] = True
-        event['pull_request']['base']['ref'] = 'other'
-        self.assertFalse(eligible('pull_request', event, ['source-lock.json']))
-
     def test_stream_version_selects_baseline_and_shirube_revision(self):
         self.assertEqual(next_version(None,'2026.03'),'v2026.03.0')
         self.assertEqual(next_version('v2026.03.0','2026.03'),'v2026.03.1')

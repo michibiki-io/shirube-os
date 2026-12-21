@@ -27,6 +27,7 @@ from producer.component_inputs import CACHEABLE, outer_key
 from producer.staged import build_scope
 from producer.stage_artifacts import unpack
 from producer.sources import sha256
+from producer.release_event import admitted_pr_number, push_before
 
 REPOSITORY = 'michibiki-io/shirube-os'
 REPOSITORY_ID = 1449410161
@@ -88,21 +89,10 @@ def load_manifest(path):
 
 
 def current_context(env, event, commit, now):
-    pr = event.get('pull_request', {})
-    repo = event.get('repository', {})
-    base = pr.get('base', {})
     require(env.get('CACHE_WRITE') == 'true' and env.get('CACHE_MODE') == 'warm'
-            and env.get('CACHE_HIT') != 'true'
-            and env.get('GITHUB_EVENT_NAME') == 'pull_request_target'
-            and env.get('GITHUB_REPOSITORY') == REPOSITORY
-            and env.get('GITHUB_REF') == 'refs/heads/main'
-            and repo.get('full_name') == REPOSITORY and repo.get('id') == REPOSITORY_ID
-            and event.get('action') == 'closed' and pr.get('state') == 'closed'
-            and pr.get('merged') is True and base.get('ref') == 'main'
-            and base.get('repo', {}).get('full_name') == REPOSITORY
-            and base.get('repo', {}).get('id') == REPOSITORY_ID
-            and re.fullmatch('[0-9a-f]{40}', commit) is not None
-            and commit == pr.get('merge_commit_sha') and now < timestamp(CUTOFF))
+            and env.get('CACHE_HIT') != 'true' and now < timestamp(CUTOFF))
+    push_before(env, event, commit)
+    admitted_pr_number(env)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

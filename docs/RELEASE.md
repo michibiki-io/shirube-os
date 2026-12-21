@@ -1,9 +1,10 @@
 # Release contract and recovery
 
-`.github/workflows/release.yml` runs on `pull_request_target` **closed/merged**
-events for main. The merged-only guard and exact base-repository merge SHA are
-mandatory: an unmerged fork head is never checked out with publishing permissions.
-Checkout's explicit opt-in is used with frozen input commits. Compiler and
+`.github/workflows/release.yml` starts on pushes to the canonical repository’s
+`main`. Read-only admission checks the GitHub protection flag, repository and
+workflow identity, immutable push before/after SHAs, and one matching closed,
+merged PR from GitHub's REST API. Checkout and every writer use the push after
+SHA. A later main tip does not change the queued source. Compiler and
 nonpublishing validation jobs have read-only contents permissions and no publishing
 secrets. Action SHAs are pinned; the supported release path fixes native hosted
 labels. Both release and intentional validation use the [same staged candidate
@@ -26,8 +27,8 @@ per-architecture sets, validates the aggregate, uploads its Actions artifact, an
 only then promotes the draft. A missing/failed/skipped required stage blocks the
 publication transition. `producer.actions.promote` requires the uploaded
 artifact ID/digest, current run ID, exact version/source/attempt-derived name and
-non-expired metadata. The PR event head may differ from the merged build source;
-exact clean checkout identity and full remote validation still bind that source.
+non-expired metadata. The Actions run and uploaded artifact head SHA must match the exact merged
+build source, alongside clean checkout identity and full remote validation.
 
 [v2026.03.8](https://github.com/michibiki-io/shirube-os/releases/tag/v2026.03.8)
 was published on 2026-11-12. The latest retained native cohorts
@@ -47,8 +48,7 @@ commit and the complete coherent candidate contract below.
 `Test` runs only on pull-request `opened`, `synchronize`, `reopened` and
 `ready_for_review` events; new PR commits use `synchronize`. Direct main/other
 branch pushes, tags, closed PRs, manual dispatch and `merge_group` do not start
-Test. Job/check names and runners are unchanged. Release `resolve` still validates
-the exact merged source before expensive builds. Test success does not establish
+Test. Job/check names and runners are unchanged. Release admission validates the exact merged source before granting writer access. Test success does not establish
 image acceptance. The native trial remains explicitly dispatched on feature
 branches with its existing cache behavior.
 
@@ -59,8 +59,9 @@ Release defaults to GitHub `cache-mode: read`; its gated build caller explicitly
 uses literal `write`. The six cache jobs inherit that effective mode and caller
 cap. Admission and all other staged jobs explicitly use `read`. Inline admission
 independently gates every compiler export and stage save after checking the
-original repository, main ref, closed/merged main PR and exact event merge SHA.
-A queued merge SHA may differ from `github.sha` or the later main tip.
+original repository, protected main ref, exact workflow identity and push
+before/after SHAs, and the PR number admitted by the release caller. The after
+SHA equals `github.sha`, including while queued.
 PR validation, fork-repository dispatch and feature dispatch use a read caller.
 Optional exact-main manual validation uses a separate, mutually exclusive write
 caller only in `michibiki-io/shirube-os`; its resolver checks source equals
@@ -89,19 +90,17 @@ Same-run recovery revalidates those bindings; it cannot establish acceptance of
 a new commit. Rerunning an old run uses its old workflow/code and does not apply
 this fix. Do not relabel or substitute artifacts across runs.
 
-The 2026-11-12 rule-inspection snapshot records
-[main ruleset 26762240](https://github.com/michibiki-io/shirube-os/rules/26762240):
-one approving PR review (with stale-review dismissal, Code Owner review and
-resolved review threads), deletion protection and non-fast-forward protection. No required-status-check or merge-queue
-rule was returned.
-This snapshot is not a guarantee of future rules, and no repository settings
-were changed. If status-check or merge-queue requirements change,
-reassess the PR-only event mapping; Test currently has no `merge_group` coverage.
+The active [main ruleset](https://github.com/michibiki-io/shirube-os/rules/26762240)
+requires PRs and restricts its bypass to PRs. The release workflow checks
+`GITHUB_REF_PROTECTED` at runtime. The flag reports protection, while the PR-only
+settings are an operational prerequisite. GitHub can mark a PR indirectly
+merged when direct writes are allowed. Reassess release admission before
+permitting direct writes to main. The public Actions event policy is unchanged.
 
 `Test`はPRの`opened`、`synchronize`、`reopened`、`ready_for_review`だけで起動します。
 PRへの追加commitは`synchronize`で検証します。mainや他ブランチへの直接push、タグ、
 PRのclose、手動実行、`merge_group`では起動しません。ジョブ名とrunnerは維持します。
-リリースの`resolve`は、ビルド前に正確なマージ済みソースを引き続き検証します。
+リリースの読み取り専用ジョブは、書き込み権限を持つジョブを起動する前に、正確なマージ済みソースを検証します。
 Testの成功だけではイメージの合格を意味しません。native trialはfeature branchでの
 明示的な手動実行と既存のキャッシュ動作を維持します。
 
@@ -111,9 +110,8 @@ Testの成功だけではイメージの合格を意味しません。native tri
 ReleaseのGitHub `cache-mode`は既定で`read`とし、既存ゲートを通るbuild呼び出しだけを
 リテラルの`write`にします。保存する6ジョブは呼び出し元の実効モードと上限を継承し、
 admissionと他のステージジョブは明示的に`read`を指定します。
-inline admissionは元リポジトリ、main ref、mainへのclosedかつmergedなPR、
-イベントの正確なmerge SHAを検証し、すべてのexportとsaveを個別に制御します。
-待機中のmerge SHAは`github.sha`や後続のmain先端と異なっていても構いません。
+inline admission は正規リポジトリ、保護された main、ワークフローの出所、push 前後の SHA、
+検証済みの PR 番号を確認して export と save を制御します。待機中も push 後の SHA と `github.sha` は一致します。
 PR、forkリポジトリ、feature dispatchはreadで呼び出します。
 任意の手動検証は元リポジトリのmain dispatchだけを排他的なwrite経路にし、
 リポジトリのPython実行前にsourceと`github.sha`の一致を確認します。
@@ -139,11 +137,11 @@ mainへのマージ承認は、キャッシュ認証情報を持つビルドレ�
 古いrunの再実行は古いworkflowとコードを使うため、この修正は適用されません。
 別runの成果物への付け替えや、ラベルを変更した流用はしません。
 
-2026-11-12の確認記録では、[mainのruleset 26762240](https://github.com/michibiki-io/shirube-os/rules/26762240)に
-1件のPR承認、追加push時の承認失効、Code Ownerレビュー、レビュースレッドの解決、削除禁止、non-fast-forward禁止が
-あります。required status checkとmerge queueのルールは返されていません。この記録は将来のルールを保証せず、設定も変更していません。
-status checkやmerge queueの要件が変わる場合は、PR専用の起動条件を再確認します。
-現状のTestは`merge_group`を検証しません。
+正規リポジトリの [main ruleset](https://github.com/michibiki-io/shirube-os/rules/26762240)
+は PR を必須とし、ルールのバイパスも PR に限定しています。実行時には
+`GITHUB_REF_PROTECTED` を確認します。PR 必須の設定は運用上の前提です。
+直接 push を許可すると、GitHub が関連 PR を間接的にマージ済みと扱う場合があります。
+main への直接 push を許可する前に、リリースの事前判定を見直してください。
 
 ## Merged-change impact
 
@@ -189,32 +187,31 @@ issue-number exemption or silently treat unfamiliar input as harmless. Product
 roles precede consumer overrides; consumed docs/tests precede their ordinary roles.
 Changing classification alone is control work, not a product-release request.
 
-The resolver retains complete paginated file inventory validation: positive integer
-count, exact unique records, well-formed status and relative paths, rename origins
-and both sides, additions and deletions. It admits only a closed/merged main PR
-with a full merge SHA, then verifies the exact clean merged checkout even for a
-nonpublication decision. Classification precedes release lookup, allocation and
-preflight. `none`/current-diff `hold` never query releases or allocate versions.
+The resolver checks every page of the PR file inventory, including both sides
+of renames and all deletions. Original PR messages and dependency blob evidence
+use the push before SHA as their base. The push after SHA binds the exact
+checkout and the release candidate.
 
-A product-triggered run may read the latest published ancestor and classify **all
-intervening commits** before allocation. An unresolved cumulative unknown changes
-publication to hold. A taxonomy-only merge does not publish a held product;
-deferred content can ship in a later product-triggered, fully classified release.
-Notes include the full published-to-current history, commit messages/SHA and role
-reasons, plus original current-PR messages absent after squash/rebase. Initial
-publication covers reachable history. Reserved draft reruns retain ownership;
-published-product reruns only identify and fully verify their own exact existing
-publication, with no new build, allocation or mutation.
+The highest-version published stable release supplies the cumulative baseline.
+An exact already-published source verifies its own assets. Otherwise the
+baseline must be an ancestor of the target, and a stale or divergent target
+stops before reservation or draft mutation. An admitted merge with pending
+known product changes runs all product gates. An unknown role anywhere in the
+interval holds publication and preserves the triggering PR's validation scope.
+With no pending product changes, the triggering PR's scope still applies and
+no version, tag or draft is allocated. Release mutations independently
+recompute the same authorization and check the exact reserved version and
+source, including on failed-job reruns. Notes include cumulative history and
+original current-PR messages absent after squash or rebase.
 
-Candidate-only runs use fixed `v<stream>.0` **without release lookup/reservation**.
-The number may equal a public version; source commit/run/attempt, candidate-only
-plan identity and the forbidden Release mutation paths distinguish the candidate.
+Candidate-only runs display fixed `v<stream>.0` for attribution. The run,
+commit and attempt distinguish those artifacts from a public version.
 Read-only candidate jobs use the same staged workflow and same-run immutable
 compiler/architecture artifacts. Both candidates are downloaded and individually
 validated, then the existing shared-provenance/combined manifest/checksum/full
 validator runs locally. No release staging, asset upload or promotion occurs.
-Every mutation entry also requires a product decision and rechecks the event's
-product inventory and exact source; a candidate version string is not authority.
+Every mutation entry rechecks the event, complete inventory, cumulative product
+classification and exact source; a candidate version string is not authority.
 
 Only the original product `build` caller retains the write cache cap and release
 purpose. Validation-only uses `read` and `purpose: validation`; inline admission
@@ -225,7 +222,7 @@ provenance. PR/fork/feature validation remains read-only. See [seed operation an
 architecture/source identity, fresh kernel keys/signing, source clearance and
 current guest checks are unchanged. No signed kernel or old guest PASS is reused.
 Changed compiler or acceptance dependencies justify a current candidate; unchanged
-control/docs/test changes never enter the expensive kernel/guest path. Prior
+control/docs/test changes keep focused scope when no product change is pending. Prior
 published evidence proves only its recorded source/version/bytes/contracts.
 Compile caches can assist work only through their existing trust/content gates;
 a hit never proves binary equality or guest acceptance.
@@ -243,12 +240,15 @@ Failure/cancellation retains that draft; later product allocation skips reserved
 versions. Candidate-only failure leaves Actions evidence without a reservation.
 Existing .12, empty .13 draft and cancelled run 43462814939 are not modified.
 
-The commit-wide `git archive` still includes docs/tests in `project-source.tar`.
-They reach published corresponding sources in the next product release, without
-rewriting prior published bytes. This change itself is control/build validation
-only: it does not request an official Release on merge. Its staged-workflow change
-retains required candidate validation, with automatic execution deferred as below;
-hosted candidate and actual product Release acceptance are **NOT_RUN** during implementation.
+The commit-wide `git archive` includes docs and tests in corresponding sources.
+On the first repair merge, confirm the push run starts and the plan for its
+exact SHA includes the outstanding product changes from #57. Verify both
+candidate sets, aggregate validation, the Actions artifact and the published
+tag after the ordinary release completes. If admission fails because GitHub's
+merge metadata has not settled, rerun the failed jobs in that run to fetch it
+again for the same source. If a commit message or a platform
+condition skipped the push workflow, the next eligible main merge includes
+those pending changes. The blocked #28 run retains its original workflow.
 
 日本語
 
@@ -265,19 +265,17 @@ compiler、toolchain、build、cache の変更は、バイナリが変わる可�
 実行入力として宣言された文書や試験ファイルは、通常の文書や単体試験より優先して候補検証の対象にします。
 分類規則だけの変更では製品公開を行いません。
 
-全ページの変更一覧と件数、一意性、status、相対パス、rename 元を検証してから分類します。
-信頼済みの merged-main イベントと正確で clean な merged checkout を確認します。
-現行差分が none/hold の場合は Release を参照せず、版、tag、draft を割り当てません。
-製品公開の契機では前回公開以降の全 commit を再分類し、未知が残れば割当前に保留します。
-保留内容は、後続の製品公開で分類されるまで繰り延べます。
-notes は途中の基盤変更や保留変更も含む全範囲と分類理由、現行 PR の元メッセージを記録します。
-公開済み製品 commit の再実行だけは、所有する版と全資産を読み取り検証して終了します。
-
-検証専用候補は Release を参照せず固定の Stream 互換 `.0` を帰属表示に使います。
-数字は公開版と一致しえますが、commit/run/attempt と候補専用記録、公開経路の禁止で区別します。
+PR の変更一覧を全ページ取得し、件数、一意性、状態、改名の両側、削除を検証します。
+元のコミットメッセージと依存ファイルの比較には push 前の SHA を使い、配布物は push 後の SHA に結び付けます。
+版番号が最大の公開済み安定版を基準に累積変更を分類します。同一ソースを公開済みの場合は資産を検証して終了します。
+基準が対象の祖先でなければ、版の予約やドラフト資産の変更前に停止します。
+未公開の製品変更には通常の公開ゲートを適用します。未分類の変更があれば公開を保留し、起動元 PR の検証範囲を維持します。
+未公開の製品変更がなければ、版、タグ、ドラフトを割り当てません。
+公開処理は失敗ジョブの再実行時も、元の push と累積判定から認可を再計算し、版とソースの予約を照合します。
+検証専用候補は帰属表示に固定の `.0` を使い、ソース、実行、試行で公開物と区別します。
 同一 run の両 architecture の候補を個別検証してからローカルで集約し、既存の provenance、manifest、checksum、両 architecture の validator を通します。
 Release への staging、upload、promotion は行いません。
-公開関数も製品判定とイベントの製品入力、正確な source を再確認します。
+公開関数もイベントと累積の製品判定、正確な source を再確認します。
 
 検証専用 caller の component cache 権限は read のままです。
 kernel writer は独立し、明示的な build、candidate-validation、validate-main、manual-seed、automatic-seed を検証します。
@@ -294,15 +292,17 @@ publish が skip しても、必須の候補検証が失敗した run は成功�
 製品候補の失敗や取消では所有 draft を保持し、検証専用では予約自体を作りません。
 既存の公開済み .12、空の .13 draft、取消済み run は変更しません。
 
-tracked の文書と試験は引き続き project-source.tar に入り、次の製品公開で対応 source に含まれます。
-今回の差分は制御と build 基盤で、merge による正式 Release の新規作成は要求しません。
-staged workflow の変更でも candidate 検証の必要性は維持し、既知の非公開 build 基盤変更では自動実行だけを延期します。
-その実行と製品 Release の実受入は、実装時点では NOT_RUN です。
+文書と試験は `project-source.tar` の対応ソースに含まれます。
+修正マージ後は push で起動することと、その SHA の計画に #57 の製品変更が含まれることを確認します。
+通常のリリースが完了したら、両方の候補、集約検証、Actions の成果物、公開タグを確認します。
+GitHub のマージ情報の反映待ちで事前判定が失敗した場合は、その実行の失敗ジョブを再実行し、同じソースの情報を取得し直します。
+コミットメッセージなどで push の実行が省略された場合は、次の適格な main マージで未公開変更を回収します。
+失敗した #28 を再実行しても、その実行には当時のワークフローが使われます。
 
 ### Automatic execution and pending full validation
 
 Required validation and automatic execution are separate. A complete known merge
-inventory with **build present**, publication `none`, and roles confined to
+inventory with **build present**, triggering publication `none`, and roles confined to
 build/control/ci/test/docs runs focused checks automatically. It does not start a
 full candidate or product build. Relevant changes may ensure missing kernel
 seed coverage after acquiring the shared producer queue (see the seed operation). Shared workflow/launcher changes keep their
@@ -312,15 +312,18 @@ skipped-not-required. Product, acceptance, unknown and mixed inventories retain
 their existing conservative automatic scope. Rename origins, deletions and every
 paginated file participate; malformed/incomplete inventories reject classification.
 
+A cumulative publication hold preserves those automatic scopes and deferrals.
+Without a required failure, the final status prioritizes pending required
+validation, then publication held, then optional seed pending. The hold reason
+and `kernel_seed_status` stay visible separately.
+
 After focused success, intentionally unrun candidate/aggregate gates remain
 `required-but-deferred`; evidence status is `pending-required-validation`, distinct
 from `passed-required-scope`. `result.json`, the step summary and a warning
 annotation prominently show PENDING. This intentional deferral alone completes
 the planning/evidence workflow without failure. An actually performed required
 failure/cancellation, missing/failed focused checks, or any other missing required
-work or an attempted seed-chain failure still fails. Deferred means neither passed nor failed. These green planning
-runs count toward the importer's latest-ten-successful-Release-run search window
-and can push an older seed out of discovery; a safe cold compile is the fallback.
+work or an attempted seed-chain failure still fails. Deferred means neither passed nor failed. Cache discovery is bounded. A safe cold compile is the fallback when no trusted artifact is available.
 
 | Evidence | Meaning |
 | --- | --- |
@@ -352,13 +355,17 @@ both fresh architecture candidates, aggregate, stage and verified upload gates.
 ### 日本語: 自動実行と full 検証の延期
 
 必要な検証と自動実行を分離します。
-完全な変更一覧に build が含まれ、publication が none で、role が build/control/ci/test/docs に限られる merge では focused だけを自動実行します。
+起動元の完全な変更一覧に build が含まれ、公開判定が none で、役割が build/control/ci/test/docs に限られる場合は focused だけを自動実行します。
 full candidate と製品 build は起動しません。
 関連する変更では、共通 producer queue 取得後に不足する kernel seed だけ補充できます。
 共有 workflow や launcher の変更に対する candidate/aggregate の必要性は残り、kernel-only とは分類しません。
 control/test/docs だけなら従来どおり focused と skipped-not-required です。
 product、acceptance、unknown、混在は既存の保守的な自動実行を維持します。
 rename の両側、削除、全 page の変更を含め、不完全や不正な一覧は拒否します。
+
+累積変更で公開を保留した場合も、起動元の検証範囲と延期を維持します。
+必須の失敗がない実行では、最終状態で必須検証の保留、公開保留、任意の seed 保留の順に優先します。
+公開保留の理由と `kernel_seed_status` はそれぞれ記録します。
 
 focused 成功後、意図して未実行の candidate/aggregate を required-but-deferred と記録します。
 status は pending-required-validation で、passed-required-scope と区別します。

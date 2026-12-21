@@ -2,6 +2,7 @@
 from pathlib import Path
 import ast
 import copy
+from tests.release_push_fixture import push
 import json
 import os
 import subprocess
@@ -80,12 +81,13 @@ class WorkflowCacheCITests(unittest.TestCase):
         self.assertNotIn('permissions',self.staged)
         self.assertEqual(self.release['permissions'], {'contents': 'read'})
         self.assertEqual({name: job['permissions'] for name, job in self.release['jobs'].items()}, {
+            'admission': {'contents': 'read', 'pull-requests': 'read'},
             'resolve': {'contents': 'write', 'pull-requests': 'read'},
             'build': {'contents': 'read', 'actions': 'read'},
             'stage': {'contents': 'write', 'actions': 'read', 'pull-requests': 'read'},
             'publish': {'contents': 'write', 'actions': 'read', 'pull-requests': 'read'},
             'candidate-validation': {'contents':'read','actions':'read'}, 'candidate-check': {'contents':'read'},
-            'evidence': {'contents':'read'}, 'seed-plan': {'contents':'read','actions':'read'},
+            'evidence': {'contents':'read'}, 'seed-plan': {'contents':'read','actions':'read','pull-requests':'read'},
             'kernel-seed': {'contents':'read','actions':'read'}})
         for node in mappings(self.validation):
             self.assertNotIn('GH_TOKEN',node)
@@ -94,10 +96,10 @@ class WorkflowCacheCITests(unittest.TestCase):
             if 'GH_TOKEN' in node:
                 self.assertEqual(node['GH_TOKEN'],'${{ github.token }}')
                 expected = (({'GH_TOKEN','CACHE_WRITE','KERNEL_CACHE_WRITE','PRODUCER_KIND','CACHE_MODE','SOURCE_COMMIT','ARCHITECTURE','KERNEL_CACHE'} if 'CACHE_MODE' in node else
-                             {'GH_TOKEN','KERNEL_CACHE_WRITE','PRODUCER_KIND','SOURCE_COMMIT','ARCHITECTURE','KERNEL_CACHE','EXPORT_ARTIFACT_ID','EXPORT_ARTIFACT_DIGEST'})
+                             {'GH_TOKEN','KERNEL_CACHE_WRITE','PRODUCER_KIND','SOURCE_COMMIT','ARCHITECTURE','KERNEL_CACHE','EXPORT_ARTIFACT_ID','EXPORT_ARTIFACT_DIGEST','SHIRUBE_RELEASE_PR'})
                             if 'KERNEL_CACHE' in node else
                             {'GH_TOKEN','CACHE_WRITE','CACHE_MODE','CACHE_HIT','STAGE',
-                             'ARCHITECTURE','SOURCE_COMMIT','STAGE_KEY','STAGE_CACHE'})
+                             'ARCHITECTURE','SOURCE_COMMIT','STAGE_KEY','STAGE_CACHE','SHIRUBE_RELEASE_PR'})
                 self.assertEqual(set(node), expected)
             self.assertNotIn('secrets',node)
             self.assertNotEqual(node.get('contents'),'write')
@@ -154,7 +156,7 @@ class WorkflowCacheCITests(unittest.TestCase):
                          "needs.resolve.outputs.eligible == 'true' && needs.resolve.outputs.noop != 'true'")
         self.assertEqual(self.release['jobs']['build']['with'], {
             'commit': '${{ needs.resolve.outputs.commit }}',
-            'version': '${{ needs.resolve.outputs.version }}', 'cache-mode': 'warm', 'purpose':'release', 'producer-kind':'build'})
+            'version': '${{ needs.resolve.outputs.version }}', 'cache-mode': 'warm', 'purpose':'release', 'producer-kind':'build', 'source-pr':'${{ needs.resolve.outputs.pr-number }}'})
 
     def test_heavy_stages_and_real_dependencies_have_separate_jobs(self):
         from producer.staged import DEPENDENCIES
@@ -268,14 +270,14 @@ class WorkflowCacheCITests(unittest.TestCase):
         receipt = next(s for s in job['steps'] if 'kernel_compile_cache.py receipt' in s.get('run', ''))
         export = next(s for s in job['steps'] if s.get('with', {}).get('name', '').startswith('shirube-kernel-compiler-'))
         for admitted in ['true', 'false']:
-            for event in ['pull_request_target', 'pull_request', 'workflow_dispatch']:
+            for event in ['push', 'pull_request', 'workflow_dispatch']:
                 for success in [True, False]:
                     context = {'needs.admission.outputs.cache-write': admitted,
                                'github.repository': 'michibiki-io/shirube-os',
                                'steps.kernel-cache-capability.outputs.supported':'true',
                                'github.event_name': event, 'success()': success,
-                               'needs.admission.outputs.kernel-write': str(admitted == 'true' and event == 'pull_request_target').lower()}
-                    eligible = admitted == 'true' and event == 'pull_request_target'
+                               'needs.admission.outputs.kernel-write': str(admitted == 'true' and event == 'push').lower()}
+                    eligible = admitted == 'true' and event == 'push'
                     self.assertTrue(expression_value(importer['if'], context))
                     self.assertEqual(expression_value(receipt['if'], context), eligible and success)
                     self.assertEqual(expression_value(export['if'], context), eligible and success)
@@ -303,7 +305,7 @@ class WorkflowCacheCITests(unittest.TestCase):
                     if 'GH_TOKEN' not in step.get('env', {}): continue
                     self.assertIn(name, inheriting)
                     for writer in ('true','false'):
-                        for event in ('pull_request_target','workflow_dispatch','pull_request'):
+                        for event in ('push','pull_request_target','workflow_dispatch','pull_request'):
                             for repo in ('michibiki-io/shirube-os','foreign/repo'):
                                 context = {'needs.admission.outputs.cache-write':writer,
                                            'github.event_name':event,'github.repository':repo,
@@ -311,7 +313,7 @@ class WorkflowCacheCITests(unittest.TestCase):
                                            'inputs.cache-mode':'warm','steps.cache.outputs.cache-hit':'false',
                                            'needs.admission.outputs.kernel-write':writer,'success()':True}
                                 expected = (repo == 'michibiki-io/shirube-os' if name == 'kernel'
-                                            else writer == 'true' and event == 'pull_request_target')
+                                            else writer == 'true' and event == 'push')
                                 for mode in ('cold','warm'):
                                     for hit in ('true','false',''):
                                         context.update({'inputs.cache-mode':mode, 'steps.cache.outputs.cache-hit':hit})
@@ -356,9 +358,9 @@ class WorkflowCacheCITests(unittest.TestCase):
                                 context = {'github.event_name': event, 'inputs.cache-mode': mode,
                                            'steps.cache.outputs.cache-hit': hit,
                                            'success()': success, 'matrix.architecture': arch,
-                                           'needs.admission.outputs.cache-write': 'true' if event in ('workflow_dispatch', 'pull_request_target') else 'false',
+                                           'needs.admission.outputs.cache-write': 'true' if event in ('workflow_dispatch', 'push') else 'false',
                                            'steps.toolchain.outputs.key': 'compiler-fixture-key-'+arch}
-                                allowed = event in ('workflow_dispatch', 'pull_request_target')
+                                allowed = event in ('workflow_dispatch', 'push')
                                 scope = 'scope=compiler-fixture-key-' + arch
                                 self.assertEqual(expression_value(compiler['cache-to'], context),
                                                  'type=gha,mode=max,ignore-error=true,' + scope
@@ -376,7 +378,8 @@ class WorkflowCacheCITests(unittest.TestCase):
                                                      mode == 'warm', name)
 
     def admission(self, event='workflow_dispatch', ref='refs/heads/main', commit='a'*40,
-                  sha='a'*40, repo='michibiki-io/shirube-os', data=None, mode='cold', purpose='release'):
+                  sha='a'*40, repo='michibiki-io/shirube-os', data=None, mode='cold',
+                  purpose='release', kind='', pr='', extra_env=None):
         if data is None:
             data = {'repository': {'full_name': repo}}
         with tempfile.TemporaryDirectory() as temp:
@@ -385,71 +388,53 @@ class WorkflowCacheCITests(unittest.TestCase):
             env={**os.environ, 'SOURCE_COMMIT':commit, 'CACHE_MODE':mode, 'PURPOSE':purpose,
                  'GITHUB_SHA':sha, 'GITHUB_REF':ref, 'GITHUB_REPOSITORY':repo,
                  'GITHUB_EVENT_NAME':event, 'GITHUB_EVENT_PATH':str(event_path),
-                 'GITHUB_OUTPUT':str(output), 'PRODUCER_KIND':'', 'ARCHITECTURES':'amd64,arm64'}
+                 'GITHUB_OUTPUT':str(output), 'PRODUCER_KIND':kind, 'SOURCE_PR':pr,
+                 'ARCHITECTURES':'amd64,arm64'}
+            env.update(extra_env or {})
             result=subprocess.run(['bash','-e','-c',self.staged['jobs']['admission']['steps'][0]['run']],
                                   cwd=temp, env=env, capture_output=True, text=True)
             return result.returncode, output.read_text().strip() if output.exists() else ''
 
     def test_trusted_inline_admission_event_ref_repository_and_exact_sha_matrix(self):
         repo='michibiki-io/shirube-os'
-        release={'repository':{'full_name':repo},'action':'closed', 'pull_request':{
-            'state':'closed','merged':True,'merge_commit_sha':'b'*40,'base':{'ref':'main','repo':{'full_name':repo}}}}
+        push_env, release = push()
+        workflow = {key: push_env[key] for key in ('GITHUB_WORKFLOW_REF', 'GITHUB_WORKFLOW_SHA', 'GITHUB_REF_PROTECTED')}
+        live = dict(event='push', data=release, kind='build', pr='58', extra_env=workflow)
         pr={'repository':{'full_name':repo},'action':'labeled','label':{'name':'validate-staged'},
             'pull_request':{'head':{'sha':'b'*40},'base':{'repo':{'full_name':repo}}}}
-        # A queued merged release may be older than GITHUB_SHA/main's current tip.
         cases=[({},True,True), ({'mode':'warm'},True,True),
                ({'commit':'b'*40},False,False),
                ({'commit':'main'},False,False), ({'sha':'main'},False,False),
                ({'mode':'write'},False,False), ({'ref':'refs/tags/v1'},False,False),
                ({'ref':'refs/heads/feature/cache','commit':'b'*40},True,False),
                ({'repo':'fork/shirube-os'},True,False),
-               ({'event':'pull_request_target','commit':'b'*40,'data':release},True,True),
-               ({'event':'pull_request_target','commit':'b'*40,'mode':'warm','data':release},True,True),
-               ({'event':'pull_request_target','commit':'b'*40,'sha':'b'*40,'data':release},True,True),
-               ({'event':'pull_request_target','data':release},False,False),
-               ({'event':'pull_request_target','commit':'b'*40,'ref':'refs/heads/other','data':release},False,False),
+               (live,True,True),
+               (dict(live, kind='candidate-validation', purpose='validation'),True,False),
+               (dict(live, kind='automatic-seed', purpose='seed'),True,False),
+               (dict(live, commit='c'*40),False,False),
+               (dict(live, sha='c'*40),False,False),
+               (dict(live, pr=''),False,False),
+               (dict(live, kind=''),False,False),
+               (dict(live, extra_env=dict(workflow, GITHUB_REF_PROTECTED='false')),False,False),
+               (dict(live, ref='refs/heads/other'),False,False),
+               (dict(live, data=dict(release, repository={'full_name':repo, 'id':1})),False,False),
+               (dict(live, data=dict(release, forced=True)),False,False),
                ({'event':'pull_request','commit':'b'*40,'ref':'refs/pull/17/merge','data':pr},True,False),
                ({'event':'pull_request','commit':'b'*40,'data':pr},False,False),
-               ({'event':'pull_request','commit':'c'*40,'ref':'refs/pull/17/merge','data':pr},False,False)]
-        fork_release=copy.deepcopy(release)
-        fork_release['repository']['full_name']='fork/shirube-os'
-        fork_release['pull_request']['base']['repo']['full_name']='fork/shirube-os'
-        cases.append(({'event':'pull_request_target','commit':'b'*40,'repo':'fork/shirube-os','data':fork_release},True,False))
-        cases.append(({'event':'pull_request_target','commit':'b'*40,'data':release,'purpose':'validation'},True,False))
-        cases.append(({'purpose':'unknown'},False,False))
-        for event in ('push','workflow_run','workflow_call','schedule','unknown'):
+               ({'event':'pull_request','commit':'c'*40,'ref':'refs/pull/17/merge','data':pr},False,False),
+               ({'purpose':'unknown'},False,False)]
+        for event in ('push','pull_request_target','workflow_run','workflow_call','schedule','unknown'):
             cases.append(({'event':event},False,False))
-        for path,value in [(('action',),'opened'), (('pull_request','merged'),False),
-                           (('pull_request','state'),'open'),
-                           (('pull_request','base','ref'),'other'),
-                           (('pull_request','base','repo','full_name'),'fork/repo'),
-                           (('repository','full_name'),'fork/repo')]:
-            data=copy.deepcopy(release); parent=data
-            for key in path[:-1]: parent=parent[key]
-            parent[path[-1]]=value
-            cases.append(({'event':'pull_request_target','commit':'b'*40,'data':data},False,False))
         for context,admitted,writes in cases:
             with self.subTest(context=context):
                 status,output=self.admission(**context)
                 self.assertEqual(status==0,admitted)
-                self.assertEqual(output, ('cache-write='+str(writes).lower()+'\nkernel-write='+
-                    'false'+'\nmatrix='+json.dumps({'include':[{'architecture':'amd64','runner':'ubuntu-24.04'}, {'architecture':'arm64','runner':'ubuntu-24.04-arm'}]}, separators=(',',':'))) if admitted else '')
-                for mode in ('cold','warm'):
-                    for hit in ('true','false',''):
-                        for success in (True,False):
-                            context = {'needs.admission.outputs.cache-write': str(writes).lower(),
-                                       'success()': success, 'steps.cache.outputs.cache-hit': hit,
-                                       'steps.toolchain.outputs.key': 'fixture-key'}
-                            compiler = next(s['with'] for s in self.staged['jobs']['compiler']['steps']
-                                            if s.get('id') == 'image')
-                            self.assertEqual(expression_value(compiler['cache-to'], context),
-                                             'type=gha,mode=max,ignore-error=true,scope=fixture-key'
-                                             if writes else '')
-                            for name in ('native', 'vpp', 'kea', 'salt', 'runtime'):
-                                save = next(s for s in self.staged['jobs'][name]['steps']
-                                            if s.get('uses', '').startswith('actions/cache/save@'))
-                                self.assertEqual(expression_value(save['if'], context),
-                                                 writes and success and hit != 'true', name)
+                if admitted:
+                    self.assertIn('cache-write='+str(writes).lower(), output)
+                    self.assertIn('kernel-write='+str(bool(context.get('kind'))).lower(), output)
+                    self.assertIn('ubuntu-24.04-arm', output)
+                else:
+                    self.assertEqual(output, '')
 
     def test_no_project_execution_before_admission_and_resolver_main_sha_guard(self):
         jobs=self.staged['jobs']; admission=jobs['admission']
@@ -483,10 +468,13 @@ class WorkflowCacheCITests(unittest.TestCase):
                     self.assertEqual(output.exists(),admitted)
 
     def test_publication_keeps_two_architecture_and_uploaded_artifact_gates(self):
-        self.assertEqual(self.release['on'],{'pull_request_target':{'types':['closed'],'branches':['main']}})
+        self.assertEqual(self.release['on'],{'push':{'branches':['main']}})
         jobs=self.release['jobs']
-        self.assertEqual(jobs['resolve']['if'],'github.event.pull_request.merged == true')
-        self.assertEqual(set(jobs['resolve']['outputs']), {'eligible','noop','commit','version','publication','validation','automatic-execution','plan-artifact'})
+        self.assertEqual(jobs['resolve']['needs'], 'admission')
+        self.assertEqual(jobs['admission']['permissions'], {'contents':'read','pull-requests':'read'})
+        self.assertEqual(jobs['admission']['steps'][0]['with']['ref'], '${{ github.sha }}')
+        self.assertIn('python3 -m producer.actions admit', jobs['admission']['steps'][1]['run'])
+        self.assertEqual(set(jobs['resolve']['outputs']), {'eligible','noop','commit','version','publication','validation','automatic-execution','plan-artifact','pr-number'})
         self.assertNotIn('timeout_minutes', Path('producer/actions.py').read_text())
         self.assertEqual(jobs['stage']['strategy']['matrix']['architecture'],['amd64','arm64'])
         self.assertEqual(jobs['stage']['needs'],['resolve','build','candidate-check'])

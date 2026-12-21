@@ -31,7 +31,7 @@ ACCEPTANCE_PREFIXES = ('source', 'security_', 'public_test_keys', 'signing', 'co
                        'http_rust_', 'netbird_sources', 'netbird_fixture', 'network_',
                        'bash_source', 'charset_source', 'geoip', 'kbd_', 'libxcrypt_',
                        'ocaml_', 'opentracing_')
-CONTROL_FILES = {'producer/actions.py', 'producer/recover_release.py',
+CONTROL_FILES = {'producer/actions.py', 'producer/release_event.py', 'producer/recover_release.py',
                  '.github/workflows/release.yml', '.github/workflows/recover-release.yml'}
 
 
@@ -138,7 +138,10 @@ def outcomes(plan, results):
         deferred = (gate in plan.get('execution_deferred_gates', [])
                     and gate in {'candidate', 'aggregate'}
                     and plan.get('automatic_execution') == 'focused'
-                    and plan['publication'] == 'none' and 'build' in plan['roles']
+                    and (plan['publication'] == 'none' or
+                         (plan.get('reason') == 'cumulative-unknown-role'
+                          and plan.get('trigger_impact', {}).get('publication') == 'none'))
+                    and 'build' in plan['roles']
                     and set(plan['roles']) <= {'build', 'control', 'ci', 'test', 'docs'})
         if deferred and actual in {None, 'skipped'}:
             result['gates'][gate] = 'required-but-deferred'
