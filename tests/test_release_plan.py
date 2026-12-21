@@ -17,12 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 class TaxonomyTests(unittest.TestCase):
     def test_retired_recovery_paths_keep_cumulative_changes_focused(self):
         controls = ['.github/workflows/recover-release.yml', 'producer/recover_release.py']
-        paths = controls + ['producer/actions.py', 'tests/test_recover_release.py',
-                            'tests/test_release_plan.py', 'docs/RELEASE.md']
+        test_paths = ['tests/test_actions.py', 'tests/test_recover_release.py',
+                      'tests/test_release_plan.py']
+        paths = controls + ['producer/actions.py', 'docs/RELEASE.md'] + test_paths
         result = policy.classify(paths, policy.declared_consumers(ROOT))
         self.assertEqual(result['roles'], {
             'control': sorted(controls + ['producer/actions.py']),
-            'test': ['tests/test_recover_release.py', 'tests/test_release_plan.py'],
+            'test': test_paths,
             'docs': ['docs/RELEASE.md'],
         })
         self.assertEqual(result['publication'], 'none')
