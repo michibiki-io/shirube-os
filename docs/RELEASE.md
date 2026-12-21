@@ -695,3 +695,48 @@ upload 応答待ちで中断しましたが、run 44672002992 は再ビルドせ
   `charon.accept_crls` and `charon.hash_and_url.allowed_urls`. Upgrade peers in
   an existing strongSwan HA cluster together because the sync protocol version
   changes. [Debian advisory DLA-4992-1](https://security-tracker.debian.org/tracker/DLA-4992-1).
+
+## One-time v2026.03.16 recovery
+
+The normal [release attempt](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
+validated the assembled draft, then stopped during the Actions upload. The
+temporary workflow restores publication from release ID 490532649 and product
+commit `8f601c57239e4f3bb0d250b0cc3a4085d80cafab` using the existing files.
+
+After the PR checks and review pass, use **Create a merge commit** and put
+`[skip ci]` in the final merge commit message on main. Leave the PR head
+commits free of the directive so PR checks run. The pending product changes
+would otherwise trigger a competing automatic release. Verify no competing
+release is running or queued, then select **Recover v2026.03.16 publication**
+from Actions and run it on main. The directive does not affect manual dispatch.
+[GitHub workflow skip directives](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs)
+
+The recovery validates every downloaded asset with the pinned product
+validator, uploads a fresh Actions artifact, and publishes the same draft.
+The release notes record the source, controller, upload and digest. Confirm the
+workflow's publication readback, exact source tag and linked artifact before
+retiring the temporary entry point. If verification or upload fails while
+the release is still a draft, dispatch again after resolving the failure. If
+the publication response is uncertain, check the release and tag first.
+After verification, use a normal PR and merge message without the skip
+directive to remove the temporary workflow, producer module and dedicated tests.
+Remove the recovery-only workflow head argument from the artifact validator
+if it has no other callers, and retain the verified recovery run and artifact
+in the release history.
+
+### 日本語
+
+元の実行では組み立て済みドラフトの検証が成功し、Actions へのアップロード中に停止しました。
+一時ワークフローは、既存のリリース ID 490532649 と製品コミット `8f601c5` に固定して公開を再開します。
+
+PR のチェックとレビューが完了したら、**Create a merge commit** を選び、main に作成する最終マージコミットの
+メッセージにだけ `[skip ci]` を入れます。これにより未公開の製品変更を取り込む通常リリースと復旧の競合を防ぎます。
+通常リリースが実行中・待機中でないことを確認し、Actions の **Recover v2026.03.16 publication** を main で手動実行します。
+
+復旧実行は製品コミットの検証器で全資産を照合し、新しい Actions 成果物をアップロードして同じドラフトを公開します。
+公開後の照合、製品コミットを指すタグ、リリース本文の成果物リンクと SHA-256 を確認してから一時ワークフローを撤去します。
+公開前の検証やアップロードで失敗した場合は、ドラフトが残っていることを確認してから再実行します。
+公開結果が不明な場合は、先にリリースとタグを確認します。
+確認後は通常の PR で復旧ワークフロー、コントローラー、専用テストを削除します。
+撤去時のマージメッセージにはスキップ指示を入れません。成果物検証器の復旧用引数は
+他の呼び出し元がなければ削除し、確認済みの復旧実行と成果物はリリース履歴に記録します。
