@@ -50,9 +50,7 @@ def changed_file_paths(pages, expected):
     return paths
 
 
-def artifact_evidence(artifact, artifact_id, digest, run_id, attempt, version, commit, *, workflow_head=None):
-    """Check upload ownership. A recovery controller can have a distinct workflow head."""
-    expected_head = commit if workflow_head is None else workflow_head
+def artifact_evidence(artifact, artifact_id, digest, run_id, attempt, version, commit):
     if (not re.fullmatch(r'[1-9][0-9]*', str(artifact_id))
             or not re.fullmatch(r'[1-9][0-9]*', str(run_id))
             or not re.fullmatch(r'[1-9][0-9]*', str(attempt))
@@ -61,7 +59,7 @@ def artifact_evidence(artifact, artifact_id, digest, run_id, attempt, version, c
     if (artifact.get('id') != int(artifact_id)
             or artifact.get('workflow_run', {}).get('id') != int(run_id)
             or artifact.get('workflow_run', {}).get('repository_id') != REPO_ID
-            or artifact.get('workflow_run', {}).get('head_sha') != expected_head
+            or artifact.get('workflow_run', {}).get('head_sha') != commit
             or artifact.get('name') != f'shirube-os-{version}-{commit}-{attempt}'
             or artifact.get('expired') is not False
             or artifact.get('digest') != 'sha256:'+digest):
