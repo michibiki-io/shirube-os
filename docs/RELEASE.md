@@ -706,6 +706,9 @@ files without rebuilding. The tag points to product commit
 `8f601c57239e4f3bb0d250b0cc3a4085d80cafab`. The recovery controller ran at
 `a9615588f3112b876c84d3309ec3b4c7c34db573`.
 
+The original attempt validated the draft and stopped during the Actions upload.
+[Original release attempt](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
+
 GitHub reported the upload SHA-256
 `4b6096fd1475b00765c90a80352407d0d031cb1a53d039bea91fedceeecb7400`,
 matching the release notes. [Actions artifact 17436825367](https://github.com/michibiki-io/shirube-os/actions/runs/50796863917/artifacts/17436825367)
@@ -723,6 +726,9 @@ to cumulative publication decisions.
 メタデータ2点を検証し、再ビルドせずに公開しました。タグは製品コミット
 `8f601c57239e4f3bb0d250b0cc3a4085d80cafab` を指します。復旧処理のコミットは
 `a9615588f3112b876c84d3309ec3b4c7c34db573` です。
+
+初回の公開処理はドラフトの検証後、Actions へのアップロード中に停止しました。
+[初回の公開実行](https://github.com/michibiki-io/shirube-os/actions/runs/50698212848/job/156550216527)
 
 リリース本文の SHA-256
 `4b6096fd1475b00765c90a80352407d0d031cb1a53d039bea91fedceeecb7400`
