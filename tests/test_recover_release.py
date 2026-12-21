@@ -160,7 +160,24 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'verification'):
                 recovery.original_evidence()
 
-    def run_promotion(self, *, outcome='success', artifact=None, live=None, state=None):
+    def test_tag_is_optional_until_publication_and_must_point_to_fixed_source(self):
+        ref = 'refs/tags/'+recovery.VERSION
+        with patch.object(recovery, 'pages', return_value=[[]]):
+            recovery.verify_tag(required=False)
+            with self.assertRaisesRegex(ValueError, 'Missing'):
+                recovery.verify_tag(required=True)
+        annotated = {'ref': ref, 'object': {'type': 'tag', 'sha': 'a'*40}}
+        with patch.object(recovery, 'pages', return_value=[[annotated]]):
+            with patch.object(recovery, 'api', side_effect=[
+                    {'object': {'type': 'tag', 'sha': 'b'*40}},
+                    {'object': {'type': 'commit', 'sha': recovery.SOURCE}}]):
+                recovery.verify_tag(required=True)
+        wrong = {'ref': ref, 'object': {'type': 'commit', 'sha': 'c'*40}}
+        with patch.object(recovery, 'pages', return_value=[[wrong]]):
+            with self.assertRaisesRegex(ValueError, 'another source'):
+                recovery.verify_tag(required=False)
+
+    def run_promotion(self, *, outcome='success', artifact=None, live=None, state=None, outputs=None):
         self.write_proof(state)
         current = [copy.deepcopy(live or self.draft)]
         mutations = []
@@ -172,6 +189,8 @@ class RecoveryTests(unittest.TestCase):
             self.assertIn(self.state['head'], data['body'])
             self.assertIn('artifacts/42', data['body'])
             self.assertIn('f'*64, data['body'])
+            if outcome == 'rejected-write':
+                raise subprocess.CalledProcessError(1, ['gh'])
             current[0].update(data)
             for a in current[0]['assets']:
                 a['browser_download_url'] = a['browser_download_url'].replace('draft', recovery.VERSION)
@@ -180,6 +199,7 @@ class RecoveryTests(unittest.TestCase):
             if outcome in {'uncertain', 'mismatch'}:
                 raise subprocess.TimeoutExpired(['gh'], 30)
         env = {'SHIRUBE_ACTIONS_ARTIFACT_ID': '42', 'SHIRUBE_ACTIONS_ARTIFACT_DIGEST': 'f'*64}
+        env.update(outputs or {})
         with patch.dict(os.environ, env), patch.object(recovery, 'context', return_value=self.state), \
              patch.object(recovery, 'recovery_root', return_value=self.root), patch.object(recovery, 'time'), \
              patch.object(recovery, 'live_release', side_effect=lambda: current[0]), \
@@ -190,13 +210,16 @@ class RecoveryTests(unittest.TestCase):
             if outcome in {'success', 'uncertain'}:
                 recovery.promote()
                 tag.assert_called_with(required=True)
+            elif outcome == 'rejected-write':
+                with self.assertRaisesRegex(ValueError, 'still a draft'):
+                    recovery.promote()
             else:
                 with self.assertRaises(ValueError):
                     recovery.promote()
         return len(mutations)
 
     def test_publish_once_and_reconcile_an_uncertain_response(self):
-        for outcome in ('success', 'uncertain', 'mismatch'):
+        for outcome in ('success', 'uncertain', 'mismatch', 'rejected-write'):
             with self.subTest(outcome=outcome):
                 self.assertEqual(self.run_promotion(outcome=outcome), 1)
                 (self.root/'publish.json').unlink()
@@ -214,6 +237,8 @@ class RecoveryTests(unittest.TestCase):
         changed = copy.deepcopy(self.draft)
         changed['assets'][-1]['id'] = 999
         self.assertEqual(self.run_promotion(outcome='reject', live=changed), 0)
+        for field in ('SHIRUBE_ACTIONS_ARTIFACT_ID', 'SHIRUBE_ACTIONS_ARTIFACT_DIGEST'):
+            self.assertEqual(self.run_promotion(outcome='reject', outputs={field: ''}), 0)
 
     def test_recovery_paths_and_workflow_keep_publication_scope_fixed(self):
         workflow = yaml.load(Path(recovery.WORKFLOW).read_text(), Loader=yaml.BaseLoader)

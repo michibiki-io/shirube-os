@@ -255,13 +255,16 @@ def promote():
 
     def readback():
         current = live_release()
+        require(not current['draft'], 'Release is still a draft after the publication request')
         require(snapshot(current) == expected, 'Published release or inventory does not match the verified draft')
         verify_tag(required=True)
 
     try:
         actions.gh('api', '--method', 'PATCH', f'repos/{REPO}/{RELEASE}', '--input', str(patch), timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        print('Publication response uncertain. Checking the release and tag without another write.', flush=True)
+    except subprocess.CalledProcessError as error:
+        print(f'Publication request failed (gh exit {error.returncode}). Checking the actual release state.', flush=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f'Publication response was not received ({type(error).__name__}). Checking the actual release state.', flush=True)
     read_with_retry(readback)
     print(f'Published and verified {VERSION} on release {RELEASE_ID}', flush=True)
 

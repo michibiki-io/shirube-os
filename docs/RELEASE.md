@@ -718,6 +718,11 @@ workflow's publication readback, exact source tag and linked artifact before
 retiring the temporary entry point. If verification or upload fails while
 the release is still a draft, dispatch again after resolving the failure. If
 the publication response is uncertain, check the release and tag first.
+After verification, use a normal PR and merge message without the skip
+directive to remove the temporary workflow, producer module and dedicated tests.
+Remove the recovery-only workflow head argument from the artifact validator
+if it has no other callers, and retain the verified recovery run and artifact
+in the release history.
 
 ### 日本語
 
@@ -732,3 +737,6 @@ PR のチェックとレビューが完了したら、**Create a merge commit** 
 公開後の照合、製品コミットを指すタグ、リリース本文の成果物リンクと SHA-256 を確認してから一時ワークフローを撤去します。
 公開前の検証やアップロードで失敗した場合は、ドラフトが残っていることを確認してから再実行します。
 公開結果が不明な場合は、先にリリースとタグを確認します。
+確認後は通常の PR で復旧ワークフロー、コントローラー、専用テストを削除します。
+撤去時のマージメッセージにはスキップ指示を入れません。成果物検証器の復旧用引数は
+他の呼び出し元がなければ削除し、確認済みの復旧実行と成果物はリリース履歴に記録します。
