@@ -15,7 +15,7 @@ jobs:
       - name: Prepare small compiler fixture (no kernel build)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ccache
+          sudo apt-get install -y --no-install-recommends ccache xorriso
       - name: Unit and failure-path tests
         run: python3 -m unittest discover -s tests -v
       - name: Shell syntax

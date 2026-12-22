@@ -237,10 +237,12 @@ class SourcesTests(unittest.TestCase):
                 raise RuntimeError('stop before container filesystem work')
             with patch('producer.debootstrap.configure_retry', side_effect=lambda: events.append('retry')), \
                     patch.object(sources, 'configure_sources', side_effect=lambda: events.append('sources')), \
+                    patch.object(image, 'configure_bios_manifest', side_effect=lambda: events.append('bios')), \
                     patch.object(image, 'generate', side_effect=stop_generate):
                 with self.assertRaisesRegex(RuntimeError, 'stop before'):
                     image.assemble(None, None, arch, 'v1', None)
-            self.assertEqual(events, ['retry', 'sources', 'generate'])
+            self.assertEqual(events, ['retry', 'sources', 'bios', 'generate'] if arch == 'amd64'
+                             else ['retry', 'sources', 'generate'])
         # Existing tests execute the canonical builder; this assertion binds setup
         # to that same assemble function without invoking any host preparation.
         tree = ast.parse((PROJECT/'containers/native/image.py').read_text())
