@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Install compiler and ISO fixture tools
+      - name: Prepare small compiler fixture (no kernel build)
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ccache xorriso
