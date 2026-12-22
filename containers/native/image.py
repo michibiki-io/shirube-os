@@ -115,14 +115,19 @@ def guest_package(arch, version):
     shutil.copy2(correspondence/'components.json',copyright_path.parent/'netbird-components.json')
     for source_file,target in [('/src/producer/netbird.py','netbird_control.py'),('/src/producer/netbird.py','netbird-control'),('/src/guest/first_boot.py','first-boot')]:
         shutil.copy2(source_file,lib/target);(lib/target).chmod(0o755)
-    conf=package/'usr/libexec/vyos/conf_mode/service_netbird.py';conf.parent.mkdir(parents=True)
-    shutil.copy2('/src/guest/service_netbird.py',conf);conf.chmod(0o755)
+    services = {'netbird': 'service_netbird', 'vmware-tools': 'service_vmware_tools'}
+    for name in services.values():
+        conf = package/'usr/libexec/vyos/conf_mode'/f'{name}.py'
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(Path('/src/guest')/f'{name}.py', conf)
+        conf.chmod(0o755)
     wants=package/'etc/systemd/system/multi-user.target.wants'
     wants.mkdir(parents=True)
     (wants/'shirube-first-boot.service').symlink_to('/lib/systemd/system/shirube-first-boot.service')
     for name in ['shirube-netbird.service','shirube-first-boot.service']:
         target=package/'lib/systemd/system'/name;target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copy2(Path('/src/guest')/name,target)
+    install_vmware_tools_policy(package, Path('/src/guest/vmware-tools.conf'))
     for unit in ['getty@.service','serial-getty@.service']:
         dropin=package/'etc/systemd/system'/(unit+'.d')/'shirube-enrollment.conf'
         dropin.parent.mkdir(parents=True)
@@ -149,8 +154,10 @@ def guest_package(arch, version):
         dropin.write_text('[Unit]\nDescription=Shirube OS '+description+'\n'+
             ('[Service]\nSyslogIdentifier='+identifier+'\n' if unit.endswith('.service') else ''))
     templates=work/'templates';templates.mkdir()
-    run(str(source/'scripts/build-command-templates'),'/src/guest/service_netbird.xml',str(source/'schema/interface_definition.rng'),str(templates))
-    shutil.copytree(templates/'service/netbird',package/'opt/vyatta/share/vyatta-cfg/templates/service/netbird')
+    for branch, name in services.items():
+        run(str(source/'scripts/build-command-templates'), f'/src/guest/{name}.xml',
+            str(source/'schema/interface_definition.rng'), str(templates))
+        shutil.copytree(templates/'service'/branch, package/'opt/vyatta/share/vyatta-cfg/templates/service'/branch)
     op_templates=work/'templates-op';op_templates.mkdir()
     run(str(source/'scripts/build-command-op-templates'),'/src/guest/netbird_op.xml',str(source/'schema/op-mode-definition.rng'),str(op_templates))
     for branch in ['generate/netbird','show/netbird']:
@@ -168,10 +175,14 @@ def guest_package(arch, version):
     from producer.geoip import install as install_geoip
     install_geoip(Path('/src'), source, package)
     cache=package/'usr/lib/python3/dist-packages/vyos/xml_ref/pkg_cache';cache.mkdir(parents=True)
-    xml=work/'xml';xml.mkdir();shutil.copy2('/src/guest/service_netbird.xml',xml/'service_netbird.xml')
+    xml=work/'xml';xml.mkdir()
+    for name in services.values():
+        shutil.copy2(f'/src/guest/{name}.xml', xml/f'{name}.xml')
     run('python3',str(source/'python/vyos/xml_ref/generate_cache.py'),'--xml-dir',str(xml),'--package-name','shirube-integration','--output-path',str(cache),env=dict(os.environ,PYTHONPATH=str(source/'python')))
     includes=core/'usr/share/vyos/configd-include.json'
-    includes.write_text(json.dumps(sorted(set(json.loads(includes.read_text())+['service_netbird.py'])),indent=2)+'\n')
+    includes.write_text(json.dumps(sorted(set(json.loads(includes.read_text())+
+        [f'{name}.py' for name in services.values()])), indent=2)+'\n')
+    configure_vmware_boot(core/'usr/libexec/vyos/vyos-boot-config-loader.py')
     if arch=='arm64':
         sys.path.insert(0,'/src/native')
         from arm_console import patch_core
@@ -234,8 +245,39 @@ def guest_package(arch, version):
     control=core/'DEBIAN/control';control.write_text(control.read_text().replace('Version: '+old_version+'\n','Version: '+new_version+'\n'))
     (core/'DEBIAN/md5sums').unlink(missing_ok=True)
     repaired=debs/f'vyos-1x_{new_version}_{arch}.deb';run('dpkg-deb','--root-owner-group','-b',str(core),str(repaired));original.unlink()
-    (package/'DEBIAN/control').write_text(f'Package: shirube-integration\nVersion: {version[1:]}\nArchitecture: {arch}\nMaintainer: michibiki-io <maintainers@michibiki.io>\nDepends: vyos-1x (= {new_version}), cloud-init (= 22.1+shirube1), python3, systemd, ca-certificates\nDescription: Shirube OS identity, first boot and NetBird integration\n')
+    (package/'DEBIAN/control').write_text(f'Package: shirube-integration\nVersion: {version[1:]}\nArchitecture: {arch}\nMaintainer: michibiki-io <maintainers@michibiki.io>\nDepends: vyos-1x (= {new_version}), cloud-init (= 22.1+shirube1), python3, systemd, ca-certificates, open-vm-tools\nDescription: Shirube OS identity, first boot, NetBird and VMware Tools integration\n')
     run('dpkg-deb','--root-owner-group','-b',str(package),str(debs/f'shirube-integration_{version[1:]}_{arch}.deb'))
+
+
+def install_vmware_tools_policy(package, config):
+    tools_config = package/'etc/shirube/vmware-tools.conf'
+    tools_config.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(config, tools_config)
+    for unit in ('open-vm-tools.service', 'vgauth.service'):
+        dropin = package/'etc/systemd/system'/f'{unit}.d'/'shirube-config.conf'
+        dropin.parent.mkdir(parents=True)
+        policy = ('[Unit]\nConditionVirtualization=vmware\n'
+                  'ConditionPathExists=/run/shirube-vmware-tools/ready\n'
+                  'ConditionPathExists=!/run/shirube-vmware-tools/disabled\n')
+        if unit == 'open-vm-tools.service':
+            policy += ('Requires=vgauth.service\n\n[Service]\nExecStart=\n'
+                       'ExecStart=/usr/bin/vmtoolsd --config /etc/shirube/vmware-tools.conf\n')
+        dropin.write_text(policy)
+
+
+def configure_vmware_boot(loader):
+    text = loader.read_text()
+    anchor = '    time_elapsed_load = time_end_load - time_begin_load\n'
+    if text.count(anchor) != 1:
+        raise ValueError('Unexpected native boot configuration loader')
+    hook = (
+        '    # The boot configuration has applied successfully, including the VMware opt-out.\n'
+        '    try:\n'
+        "        cmd(['/usr/libexec/vyos/conf_mode/service_vmware_tools.py', '--boot', file_name])\n"
+        '    except OSError as error:\n'
+        '        print(error, file=sys.stderr)\n\n'
+    )
+    loader.write_text(text.replace(anchor, hook + anchor))
 
 
 def brand_image_builder(source, arch):
@@ -391,6 +433,8 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
                           (f'/live/initrd.img-{kernel_release}','initrd'),('/live/filesystem.packages','filesystem.packages')]:
             run('xorriso','-osirrox','on','-indev',str(image),'-extract',item,str(verify/name))
         installed=[line.split() for line in (verify/'filesystem.packages').read_text().splitlines() if line.strip()]
+        if not any(fields[0].split(':', 1)[0] == 'open-vm-tools' for fields in installed):
+            raise ValueError('ISO package manifest does not include VMware Tools')
         kernel_entries=[fields for fields in installed if re.fullmatch(r'linux-image-.*-vyos(?::\w+)?',fields[0])]
         if kernel_entries not in ([[f'linux-image-{kernel_release}',abi['package_version']]],
                                   [[f'linux-image-{kernel_release}:{arch}',abi['package_version']]]):

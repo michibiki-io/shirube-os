@@ -69,6 +69,15 @@ See [first boot and cloud-init](docs/FIRST_BOOT.md) for details. This repository
 does not upload or import images into a cloud provider or deploy them. A local
 VM test does not verify compatibility with OCI or another cloud service.
 
+On VMware, the bundled open-vm-tools starts after the router applies its
+boot configuration and reports guest information such as IP addresses.
+To stop it, use `set service vmware-tools disable` in configuration mode and
+`commit`. Use `delete service vmware-tools` and `commit` to restore
+automatic startup on VMware. Use `save` to keep the change across reboots.
+The agent stays stopped on other platforms. If boot configuration fails to
+apply, fix and save the router configuration, then reboot to restore automatic
+startup.
+
 ### Release and validation
 
 Release tags follow the pinned Stream baseline: the first Shirube revision for
@@ -154,6 +163,14 @@ VyOS との提携や VyOS による推奨もありません。上流コンポー
 詳しくは[初回起動と cloud-init](docs/FIRST_BOOT.md)を参照してください。
 このリポジトリでは、クラウドへのイメージのアップロード、インポート、
 デプロイは行いません。ローカル VM での試験は、OCI などのクラウド上での動作確認とは別です。
+
+VMware 上では、ルーターが起動時の設定を適用した後に同梱の open-vm-tools が
+起動し、ゲストの IP アドレスなどを VMware に通知します。停止するには設定モードで
+`set service vmware-tools disable` を実行し、`commit` します。
+`delete service vmware-tools` を `commit` すると、VMware 上で自動起動する
+既定の動作に戻ります。再起動後も設定を維持するには `save` します。
+VMware 以外の環境では停止したままです。起動時の設定適用に失敗した場合は、
+ルーターの設定を修正して保存し、再起動すると既定の自動起動に戻ります。
 
 ### リリースと検証状況
 

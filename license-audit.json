@@ -31718,6 +31718,121 @@
         "Retain all copyright and source notices, original permissions, and the scoped OpenSSL/xxhash and Autoconf exceptions. Distribute the exact Debian source, build controls, and patches."
       ],
       "scope": "Exact Bookworm Security rsync source and installed Debian copyright notice. The notice matches the original Debian packaging in the authenticated source set."
+    },
+    "open-vm-tools@2:12.2.0-1+deb12u4#a429d66a08c30d3befd662ed757919418d35fad92a5d032e6258349b50c183b4#a37d7c02157cee76f06161ab35f0e6afaf6c295aa172e4ac6644991bfb25d4e3": {
+      "source_identity": "a429d66a08c30d3befd662ed757919418d35fad92a5d032e6258349b50c183b4",
+      "copyright_sha256": "a37d7c02157cee76f06161ab35f0e6afaf6c295aa172e4ac6644991bfb25d4e3",
+      "redistributable": true,
+      "license": "LGPL-2.1-only AND GPL-2.0-only AND GPL-2.0-or-later AND BSD-3-Clause AND MIT AND LicenseRef-VMware-XFree86-1.0 AND OLDAP-2.8 AND Unicode-DFS-2007 AND Apache-2.0 AND LicenseRef-ISC-IBM-DHCP",
+      "reviewed_on": "2026-12-22",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/VMware-Tools-originals/open-vm-tools-LICENSE.txt",
+          "sha256": "67bd9d2363d19864402428baa06021b9d178df3f59bf1986f027f23e6d93570e"
+        },
+        {
+          "path": "LICENSES/VMware-Tools-originals/jsmn-LICENSE.txt",
+          "sha256": "4675b94a50d2afe811c52785463c854f1156056632cce17cc7133939eac8ed55"
+        },
+        {
+          "path": "LICENSES/LGPL-2.1.txt",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        },
+        {
+          "path": "LICENSES/GPL-2.0.txt",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+        },
+        {
+          "path": "LICENSES/Apache-2.0.txt",
+          "sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+        }
+      ],
+      "conditions": [
+        "Preserve VMware’s verbatim license and bundled OpenLDAP, ISC/IBM and Unicode notices, plus the separately licensed jsmn and source-only Salt helper. Keep nonendorsement, patent scope, disclaimers and applicable LGPL relinking terms.",
+        "Distribute the exact corresponding Debian sources, original legal files, patches and build inputs with the recorded binary package."
+      ],
+      "scope": "Exact Bookworm snapshot open-vm-tools source descriptor and installed amd64/arm64 Debian copyright bytes. This decision covers only the bound source and notice."
+    },
+    "libdrm@2.4.114-1#b75e05ea6f6cac0643fc07c234b645c6a0f59b53e13abd4e3b76c11439e74a9a#512c9a57fd8b449aa157351da9df07bf8e19f767e496a72205a4020268ddb2e0": {
+      "source_identity": "b75e05ea6f6cac0643fc07c234b645c6a0f59b53e13abd4e3b76c11439e74a9a",
+      "copyright_sha256": "512c9a57fd8b449aa157351da9df07bf8e19f767e496a72205a4020268ddb2e0",
+      "redistributable": true,
+      "license": "MIT AND (GPL-2.0-only WITH Linux-syscall-note)",
+      "reviewed_on": "2026-12-22",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/Linux-original-syscall-note.txt",
+          "sha256": "8e378ab93586eb55135d3bc119cce787f7324f48394777d00c34fa3d0be3303f"
+        }
+      ],
+      "conditions": [
+        "Preserve the individual DRM author notices and permissive grants, and keep the Linux-syscall-note on the imported UAPI header where it applies.",
+        "Distribute the exact corresponding Debian sources, original legal files, patches and build inputs with the recorded binary package."
+      ],
+      "scope": "Exact Bookworm snapshot libdrm source descriptor and installed amd64/arm64 Debian copyright bytes. This decision covers only the bound source and notice."
+    },
+    "libmspack@0.11-1#809ad23034223896b0aeaa0e09f96669af193b8d1f8dac7bc3b3c497a0b3a523#4a8b7b0bade22fd82ed9afef15ced62c31c95208d38c6a92cd42f917ab50e3b2": {
+      "source_identity": "809ad23034223896b0aeaa0e09f96669af193b8d1f8dac7bc3b3c497a0b3a523",
+      "copyright_sha256": "4a8b7b0bade22fd82ed9afef15ced62c31c95208d38c6a92cd42f917ab50e3b2",
+      "redistributable": true,
+      "license": "LGPL-2.1-only AND LGPL-2.1-or-later",
+      "reviewed_on": "2026-12-22",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/LGPL-2.1.txt",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        }
+      ],
+      "conditions": [
+        "Preserve the per-file LGPL notices and replacement or relinking rights. The upstream version-only file headers remain applicable.",
+        "Distribute the exact corresponding Debian sources, original legal files, patches and build inputs with the recorded binary package."
+      ],
+      "scope": "Exact Bookworm snapshot libmspack source descriptor and installed amd64/arm64 Debian copyright bytes. This decision covers only the bound source and notice."
+    },
+    "libxslt@1.1.35-1+deb12u4#9d8870c419f1c5577e6ab6daae0697ec08c5ba85c69df5dce01682e6d56ae4c4#4b82c8dd6e55001a5921bea1d6db20be5c51e5976d892e870324026c23f37b6f": {
+      "source_identity": "9d8870c419f1c5577e6ab6daae0697ec08c5ba85c69df5dce01682e6d56ae4c4",
+      "copyright_sha256": "4b82c8dd6e55001a5921bea1d6db20be5c51e5976d892e870324026c23f37b6f",
+      "redistributable": true,
+      "license": "LicenseRef-Libxslt-MIT-nonadvertising AND LicenseRef-DocBook-DTD",
+      "reviewed_on": "2026-12-22",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/VMware-Tools-originals/libxslt-Copyright.txt",
+          "sha256": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819"
+        }
+      ],
+      "conditions": [
+        "Retain the separate libxslt/libexslt author notices and advertising restrictions, plus the original DocBook DTD test source notices.",
+        "Distribute the exact corresponding Debian sources, original legal files, patches and build inputs with the recorded binary package."
+      ],
+      "scope": "Exact Bookworm snapshot libxslt source descriptor and installed amd64/arm64 Debian copyright bytes. This decision covers only the bound source and notice."
+    },
+    "xmlsec1@1.2.37-2#f3f22ab92762d66f605bf8567c0ea813cd8b0355c7dbc1dffcfb0e29167fb5ca#c8087695b08db8176cda995f660c4d91ca42ea2aa92f736b59f6a48862921313": {
+      "source_identity": "f3f22ab92762d66f605bf8567c0ea813cd8b0355c7dbc1dffcfb0e29167fb5ca",
+      "copyright_sha256": "c8087695b08db8176cda995f660c4d91ca42ea2aa92f736b59f6a48862921313",
+      "redistributable": true,
+      "license": "LicenseRef-Xmlsec-MIT-nonadvertising AND MPL-1.1 AND LicenseRef-W3C-Document",
+      "reviewed_on": "2026-12-22",
+      "evidence_member": "copyright",
+      "required_notice_files": [
+        {
+          "path": "LICENSES/VMware-Tools-originals/xmlsec1-Copyright.txt",
+          "sha256": "273fc68d0cb0308bb3c7c4edc6184a18195e7d97f3b18db6f5e973f5373e8373"
+        },
+        {
+          "path": "LICENSES/MPL-1.1.txt",
+          "sha256": "f849fc26a7a99981611a3a370e83078deb617d12a45776d6c4cada4d338be469"
+        }
+      ],
+      "conditions": [
+        "Retain the upstream XMLSec library-specific notices, including the source-side NSS MPL notice. Keep the W3C document fixtures unchanged with their original source URLs, status and notices.",
+        "Distribute the exact corresponding Debian sources, original legal files, patches and build inputs with the recorded binary package."
+      ],
+      "scope": "Exact Bookworm snapshot xmlsec1 source descriptor and installed amd64/arm64 Debian copyright bytes. This decision covers only the bound source and notice."
     }
   },
   "note": "Exact source/notice decisions are checked against each generated candidate inventory. Every missing, stale, unreviewed or non-redistributable component blocks publication. Prototype build or boot evidence does not clear a release."

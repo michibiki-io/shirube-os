@@ -108,6 +108,7 @@ class KernelABI(unittest.TestCase):
                         extracted.append(member)
                         qualifier=f':{arch}' if arch=='arm64' else ''
                         Path(path).write_text(f'linux-image-{release}{qualifier} {ABI["package_version"]}\n'
+                                              f'open-vm-tools{qualifier} 2:12.2.0-1+deb12u4\n'
                                               if member.endswith('filesystem.packages') else 'fixture')
                     elif args[0]=='mcopy':
                         Path(args[-1]).write_bytes(b'fixture')

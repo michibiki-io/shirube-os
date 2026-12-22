@@ -2,3 +2,5 @@
 patches/**/*.patch -whitespace
 # Required upstream notices are hash-bound, including their original line endings.
 LICENSES/** -text -whitespace
+# VMware's original license uses ISO-8859-1. Keep its committed bytes verbatim.
+LICENSES/VMware-Tools-originals/open-vm-tools-LICENSE.txt -diff

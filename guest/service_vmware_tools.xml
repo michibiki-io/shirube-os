@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<interfaceDefinition>
+  <node name="service">
+    <children>
+      <node name="vmware-tools" owner="/usr/libexec/vyos/conf_mode/service_vmware_tools.py">
+        <properties>
+          <help>VMware guest tools</help>
+          <priority>999</priority>
+        </properties>
+        <children>
+          <leafNode name="disable">
+            <properties>
+              <help>Stop VMware guest tools and disable automatic startup</help>
+              <valueless/>
+            </properties>
+          </leafNode>
+        </children>
+      </node>
+    </children>
+  </node>
+</interfaceDefinition>
