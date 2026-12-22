@@ -138,6 +138,11 @@ class KernelABI(unittest.TestCase):
                         return ROOT/'source-lock.json'
                     return root/str(value).lstrip('/') if value.is_absolute() and not value.is_relative_to(root) else value
 
+                def verify_candidate(candidate, architecture):
+                    self.assertTrue(candidate.is_file())
+                    self.assertEqual(architecture, arch)
+                    self.assertEqual(list(output.iterdir()), [])
+
                 for name in ('producer.debootstrap.configure_retry','producer.livebuild_sources.configure_sources',
                              'producer.geoip.replace_hook','producer.strip_policy.preserve_runtime_bindings',
                              'producer.boot_media.inspect'):
@@ -150,6 +155,7 @@ class KernelABI(unittest.TestCase):
                 stack.enter_context(patch.object(shutil,'copy2',side_effect=copy))
                 for name,options in {
                     'Path':{'side_effect':map_path},'generate':{'return_value':root/'templates'},
+                    'configure_bios_manifest':{},'verify_iso_checksums':{'side_effect':verify_candidate},
                     'live_kernel_image':{},'audit':{'return_value':{'signed_modules_verified':1}},
                     'run':{'side_effect':command},'run_image_builder':{'side_effect':build},
                     'check_pe':{},'check_kernel':{},
@@ -158,6 +164,12 @@ class KernelABI(unittest.TestCase):
                 stack.enter_context(patch.object(self.image.http.server,'ThreadingHTTPServer'))
                 stack.enter_context(patch.object(self.image.threading,'Thread'))
                 result=self.image.assemble(sources,packages,arch,version,output,prepared=prepared)
+                if arch=='amd64':
+                    self.image.configure_bios_manifest.assert_called_once()
+                else:
+                    self.image.configure_bios_manifest.assert_not_called()
+                self.image.verify_iso_checksums.assert_called_once_with(
+                    root/'iso-work/vyos-build/build'/f'vyos-{version[1:]}-generic-{arch}.iso',arch)
                 apt_release=root/'iso-work/repo/dists/circinus/Release'
                 self.assertEqual(signed,[(str(apt_release)+'.gpg',str(apt_release)),
                                          (str(apt_release.parent/'InRelease'),str(apt_release))])

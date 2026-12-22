@@ -23,6 +23,7 @@ from producer.notices import snapshot, mark_changed, PACKAGE_MODIFICATIONS
 from producer.sanitize import HOSTS
 from producer.integration import notice_bytes
 from producer.image_templates import generate
+from producer.iso_checksums import configure_bios_manifest, verify as verify_iso_checksums
 from producer.kernel_source import validate as validate_kernel_source
 from producer.native_common import run
 
@@ -307,6 +308,8 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
     from producer.livebuild_sources import configure_sources
     configure_retry()
     configure_sources()
+    if arch == 'amd64':
+        configure_bios_manifest()
     root=generate(arch)
     abi=json.loads(Path('/src/source-lock.json').read_text())['kernel']
     validate_kernel_source(abi)
@@ -425,13 +428,14 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
         finally:server.shutdown();server.server_close();thread.join()
         candidates=list((source/'build').glob(f'vyos-{version[1:]}-generic-{arch}.iso'))
         if len(candidates)!=1:raise ValueError('Expected exactly one assembled ISO')
-        image=output/f'shirube-os-{version}-{arch}.iso';shutil.copy2(candidates[0],image)
+        candidate=candidates[0]
+        verify_iso_checksums(candidate,arch)
         from producer.boot_media import inspect as inspect_boot_media
-        inspect_boot_media(image,arch)
+        inspect_boot_media(candidate,arch)
         verify=work/'verify';verify.mkdir()
         for item,name in [('/boot/grub/efi.img','efi.img'),(f'/live/vmlinuz-{kernel_release}','vmlinuz'),
                           (f'/live/initrd.img-{kernel_release}','initrd'),('/live/filesystem.packages','filesystem.packages')]:
-            run('xorriso','-osirrox','on','-indev',str(image),'-extract',item,str(verify/name))
+            run('xorriso','-osirrox','on','-indev',str(candidate),'-extract',item,str(verify/name))
         installed=[line.split() for line in (verify/'filesystem.packages').read_text().splitlines() if line.strip()]
         if not any(fields[0].split(':', 1)[0] == 'open-vm-tools' for fields in installed):
             raise ValueError('ISO package manifest does not include VMware Tools')
@@ -446,6 +450,7 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
         kernel=verify/'vmlinuz';data=kernel.read_bytes()
         if arch=='arm64' and data[:2]==b'\x1f\x8b':data=gzip.decompress(data)
         check_kernel(data,arch)
+        image=output/f'shirube-os-{version}-{arch}.iso';shutil.copy2(candidate,image)
         return {'iso':image,'packages':(verify/'filesystem.packages').read_text(),
                 'signed_modules_verified':signed_modules,'audited_packages':len(audited),'kernel_certificate_sha256':sha256(signing/'cert.der'),'repository_fingerprint':keys['repository_fingerprint'],
                 'source':source,'sources':sources,'local_boot':'NOT_RUN','oci':'NOT_RUN'}
