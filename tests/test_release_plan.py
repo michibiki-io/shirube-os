@@ -35,6 +35,7 @@ class TaxonomyTests(unittest.TestCase):
                  (['source-lock.json'], 'publish', 'candidate'),
                  (['LICENSES/new.md'], 'publish', 'candidate'),
                  (['producer/branding.py'], 'publish', 'candidate'),
+                 (['producer/iso_checksums.py'], 'publish', 'candidate'),
                  (['containers/native/Dockerfile'], 'none', 'candidate'),
                  (['producer/kernel_compile_cache.py'], 'none', 'candidate'),
                  (['producer/compile_new.py'], 'none', 'candidate'),
@@ -357,6 +358,41 @@ class CandidateAggregateTests(unittest.TestCase):
                 gh.assert_not_called()
 
 class DeferredProductTests(unittest.TestCase):
+    def test_iso_manifest_fix_releases_from_cumulative_inventory(self):
+        # Complete inventory held by run 51172172806 after PR #69.
+        pending = [
+            '.github/workflows/test.yml',
+            'containers/native/image.py',
+            'producer/iso_checksums.py',
+            'tests/test_iso_checksums.py',
+            'tests/test_kernel_abi.py',
+            'tests/test_livebuild_sources.py',
+        ]
+        follow_up = ['producer/release_plan.py', 'tests/test_release_plan.py']
+        consumers = policy.declared_consumers(ROOT)
+        cases = [
+            (pending, 'publish', 'product-input', 'candidate'),
+            (pending + ['producer/iso_checksums_extra.py'], 'hold', 'cumulative-unknown-role', 'focused'),
+            (follow_up, 'none', 'no-product-input', 'focused'),
+        ]
+        for inventory, publication, reason, execution in cases:
+            with self.subTest(publication=publication), \
+                    patch.object(actions, 'cumulative_history', return_value=(inventory, [])):
+                # Use the checkout's commit for the ancestry check. The frozen
+                # inventory keeps the fixture independent of CI checkout depth.
+                commit = actions.git('rev-parse', 'HEAD')
+                plan, _ = actions.publication_plan(follow_up, commit, commit, consumers)
+                self.assertEqual(plan['trigger_impact']['publication'], 'none')
+                self.assertEqual(plan['trigger_impact']['validation'], 'focused')
+                self.assertEqual(plan['publication'], publication)
+                self.assertEqual(plan['reason'], reason)
+                self.assertEqual(plan['automatic_execution'], execution)
+                self.assertEqual(plan['execution_deferred_gates'], [])
+                expected_gate = 'required-but-unrun' if publication == 'publish' else 'skipped-not-required'
+                for gate in ('candidate', 'aggregate', 'publication'):
+                    self.assertEqual(plan['gates'][gate], expected_gate, gate)
+                self.assertEqual(plan['prior_guest_evidence'], 'NOT_REUSED')
+
     def test_pending_product_publishes_when_taxonomy_resolves_the_cumulative_hold(self):
         """Real Git history, mocked remote effects; never builds or creates a Release."""
         with tempfile.TemporaryDirectory() as tmp:
