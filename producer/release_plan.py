@@ -15,9 +15,9 @@ PRODUCT_FILES = {'source-lock.json', 'LICENSE', 'NOTICE', 'license-audit.json',
                  'shirube-os-logo.svg', 'containers/native/packages.json',
                  'containers/native/external-sources.lock.json',
                  'containers/native/rubygems.lock.json', 'containers/native/image.py'}
-# These modules generate installed product behavior, rather than run verification.
+# These modules generate installed product behavior or distributed image contents.
 PRODUCT_MODULES = {'branding', 'cloud_init', 'cloud_init_guest', 'image_templates',
-                   'installer_admin', 'netbird', 'netbird_guest', 'sflow'}
+                   'installer_admin', 'iso_checksums', 'netbird', 'netbird_guest', 'sflow'}
 # Naming families are an extension contract, not an exemption for all producer code.
 BUILD_PREFIXES = ('compile_', 'compiler_', 'native_', 'staged', 'stage_', 'component_',
                   'library_cache', 'kernel_compile_cache', 'kernel_seed', 'apt_archive', 'workspace',
