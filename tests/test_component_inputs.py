@@ -82,7 +82,7 @@ class ComponentInputTests(unittest.TestCase):
     def test_geoip_backports_invalidate_native_compile_only(self):
         before = self.scopes()
         root = 'patches/vyos/security/geoip'
-        for name in ('0001-04d2524-geoip-cron.patch', '0002-protect-maxmind-updates.patch', 'runtime.json'):
+        for name in ('0001-fix-geoip-cron.patch', '0002-protect-maxmind-updates.patch', 'runtime.json'):
             with self.subTest(file=name), self.mutate_file(f'{root}/{name}'):
                 self.assert_changes(before, ('native',))
 

@@ -1,8 +1,10 @@
 {
-  "upstream": "https://github.com/vyos/vyos-1x/commit/04d2524bc1661cb44005bd2fa9ca3cd33a0d844a",
+  "upstream": "https://github.com/vyos/vyos-1x/commit/",
   "files": {
-    "0001-04d2524-geoip-cron.patch": "8be81deaa7400f37bf1ccde68ada56d62dd3703cdbf0c5d4c38932dd50dc23cf",
-    "0002-protect-maxmind-updates.patch": "d59fc5beeea7fc457bd318f93af94baa2a5857b95616546c9d032d0346455ae9"
+    "0001-fix-geoip-cron.patch": "8930f2736a564839942adf0a79967afcbbae597e718ab64236cd9f58fb77e592",
+    "0002-protect-maxmind-updates.patch": "d59fc5beeea7fc457bd318f93af94baa2a5857b95616546c9d032d0346455ae9",
+    "upstream/04d2524bc1661cb44005bd2fa9ca3cd33a0d844a.patch": "8be81deaa7400f37bf1ccde68ada56d62dd3703cdbf0c5d4c38932dd50dc23cf",
+    "upstream/763cbcaea29bacf980032072cb5bbb8ad4b52070.patch": "584f5ea66495845dd475f929776053752b217c3c6f0c851abff4f1801eefed7d"
   },
-  "adaptation": "The cron patch is the exact upstream commit patch. The second patch is the Shirube OS MaxMind download and import hardening for the locked Stream 2026.03 source."
+  "adaptation": "The two upstream cron commits are combined into one patch against the locked Stream source for idempotent replay. The second applied patch is Shirube OS MaxMind download and import hardening."
 }

@@ -6,9 +6,11 @@ import importlib.util
 import io
 import ipaddress
 import json
+import os
 from pathlib import Path
 import runpy
 import shlex
+import shutil
 import sys
 import tarfile
 import tempfile
@@ -128,7 +130,17 @@ class GeoIPRuntimeTests(unittest.TestCase):
         Path(path).write_bytes(self.dbip)
 
     def invoke(self):
-        fields = shlex.split((self.source/CRON).read_text())
+        env, job = (self.source/CRON).read_text().splitlines()
+        key, path = env.split('=', 1)
+        self.assertEqual(key, 'PATH')
+        guest = self.root/'guest'
+        nft = guest/'usr/sbin/nft'
+        nft.parent.mkdir(parents=True, exist_ok=True)
+        nft.touch()
+        nft.chmod(0o755)
+        guest_path = os.pathsep.join(str(guest/entry.lstrip('/')) for entry in os.get_exec_path({'PATH': path}))
+        self.assertEqual(shutil.which('nft', path=guest_path), str(nft))
+        fields = shlex.split(job)
         self.assertEqual(fields[:8], ['30','4','*','*','1','root','sg','vyattacfg'])
         command = shlex.split(fields[8])
         self.assertEqual(command, ['/usr/libexec/vyos/geoip-update.py'])
