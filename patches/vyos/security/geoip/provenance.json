@@ -3,6 +3,7 @@
   "files": {
     "0001-fix-geoip-cron.patch": "8930f2736a564839942adf0a79967afcbbae597e718ab64236cd9f58fb77e592",
     "0002-protect-maxmind-updates.patch": "d59fc5beeea7fc457bd318f93af94baa2a5857b95616546c9d032d0346455ae9",
+    "runtime.json": "ebf87e767acc6d10869a4d5283f3c3b8d9ceea8595bc36057898b084c8af7e5d",
     "upstream/04d2524bc1661cb44005bd2fa9ca3cd33a0d844a.patch": "8be81deaa7400f37bf1ccde68ada56d62dd3703cdbf0c5d4c38932dd50dc23cf",
     "upstream/763cbcaea29bacf980032072cb5bbb8ad4b52070.patch": "584f5ea66495845dd475f929776053752b217c3c6f0c851abff4f1801eefed7d"
   },
