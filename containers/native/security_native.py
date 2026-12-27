@@ -13,7 +13,7 @@ except ImportError:
 
 
 def apply(project, component, source):
-    if component != 'update-check':
+    if component not in {'geoip', 'update-check'}:
         raise ValueError('Unknown native security component')
     source = Path(source)
     root = patch_root(project)/component
@@ -65,7 +65,7 @@ def prepare_frr(project, source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('component', choices=['frr', 'update-check'])
+    parser.add_argument('component', choices=['frr', 'geoip', 'update-check'])
     parser.add_argument('source', type=Path)
     parser.add_argument('--project', type=Path, default=Path('/src'))
     args = parser.parse_args()

@@ -1,0 +1,20 @@
+From 763cbcaea29bacf980032072cb5bbb8ad4b52070 Mon Sep 17 00:00:00 2001
+From: MatthewK <matthew@compassfoundation.io>
+Date: Wed, 21 Oct 2026 14:29:07 -0400
+Subject: [PATCH] geoip: T9495: fix PATH for geoip cron task
+
+nft binary is located in /usr/sbin. cron default PATH is only "/usr/bin:bin".
+Add PATH to cron job to avoid breaking changes in geoip.py
+
+Co-authored-by: Christian Breunig <christian@breunig.cc>
+---
+ src/etc/cron.d/vyos-geoip | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/src/etc/cron.d/vyos-geoip b/src/etc/cron.d/vyos-geoip
+index 27d74ee8b41..05e2f056a2c 100644
+--- a/src/etc/cron.d/vyos-geoip
++++ b/src/etc/cron.d/vyos-geoip
+@@ -1 +1,2 @@
++PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ 30 4 * * 1 root sg vyattacfg "/usr/libexec/vyos/geoip-update.py" >/tmp/geoip-update.log 2>&1

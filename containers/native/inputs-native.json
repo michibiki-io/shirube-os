@@ -104,6 +104,7 @@
   ],
   "trees": [
     "patches/vyos/security/frr",
+    "patches/vyos/security/geoip",
     "patches/vyos/security/update-check"
   ],
   "dynamic": {

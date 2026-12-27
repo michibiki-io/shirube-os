@@ -436,6 +436,11 @@ def assemble(sources, packages, arch, version, output, *, prepared=None):
         for item,name in [('/boot/grub/efi.img','efi.img'),(f'/live/vmlinuz-{kernel_release}','vmlinuz'),
                           (f'/live/initrd.img-{kernel_release}','initrd'),('/live/filesystem.packages','filesystem.packages')]:
             run('xorriso','-osirrox','on','-indev',str(candidate),'-extract',item,str(verify/name))
+        from producer.geoip import verify_runtime
+        squashfs = verify/'filesystem.squashfs'
+        run('xorriso','-osirrox','on','-indev',str(candidate),'-extract','/live/filesystem.squashfs',str(squashfs))
+        verify_runtime(squashfs, verify/'geoip-root', Path('/src/vyos-patches/security/geoip/runtime.json'))
+        squashfs.unlink()
         installed=[line.split() for line in (verify/'filesystem.packages').read_text().splitlines() if line.strip()]
         if not any(fields[0].split(':', 1)[0] == 'open-vm-tools' for fields in installed):
             raise ValueError('ISO package manifest does not include VMware Tools')

@@ -1,0 +1,5 @@
+{
+  "etc/cron.d/vyos-geoip": "9b615a28485ea2a4103529d976b43c525cac50351a38db0d8a8721f639abac2d",
+  "usr/libexec/vyos/geoip-update.py": "9790afbfe119e2fdfe2278ab36422bc2302d38bab425caae604f4d6f2dbae558",
+  "usr/lib/python3/dist-packages/vyos/geoip.py": "42026df2a41ed4754bde03578af5538cff5bad39882c5c3fc5acc375ee6758d8"
+}

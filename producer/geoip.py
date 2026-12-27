@@ -13,6 +13,33 @@ import subprocess
 from .sources import sha256
 
 
+def verify_runtime(squashfs, destination, manifest):
+    """Check the GeoIP runtime files in the assembled ISO's SquashFS."""
+    expected = json.loads(manifest.read_text())
+    cron = 'etc/cron.d/vyos-geoip'
+    updater = 'usr/libexec/vyos/geoip-update.py'
+    module = 'usr/lib/python3/dist-packages/vyos/geoip.py'
+    enabled = 'etc/systemd/system/multi-user.target.wants/cron.service'
+    unit = 'usr/lib/systemd/system/cron.service'
+    if set(expected) != {cron, updater, module}:
+        raise ValueError('Incomplete GeoIP runtime manifest')
+    subprocess.run(
+        ['unsquashfs', '-processors', '1', '-no-progress', '-d', str(destination),
+         str(squashfs), cron, updater, module, enabled, unit],
+        check=True, stdout=subprocess.DEVNULL,
+    )
+    for name, digest in expected.items():
+        path = destination/name
+        if path.is_symlink() or not path.is_file() or sha256(path) != digest:
+            raise ValueError(f'Unexpected GeoIP runtime file: {name}')
+    if not (destination/updater).stat().st_mode & 0o100:
+        raise ValueError('GeoIP updater is not executable')
+    link = destination/enabled
+    if (not link.is_symlink() or os.readlink(link) not in {'/lib/systemd/system/cron.service', '/'+unit}
+            or not (destination/unit).is_file()):
+        raise ValueError('GeoIP cron service is not enabled')
+
+
 def row_digest(rows):
     digest = hashlib.sha256()
     counts = {4: 0, 6: 0}

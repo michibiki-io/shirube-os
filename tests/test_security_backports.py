@@ -148,7 +148,7 @@ class SecurityTests(unittest.TestCase):
         record = json.loads((kernel/'upstream/provenance.json').read_text())
         for item in record['originals'] + record['production']:
             self.assertEqual(sha((kernel/item['path']).read_bytes()), item['sha256'])
-        for component in ['frr', 'update-check', 'accel-ppp']:
+        for component in ['frr', 'geoip', 'update-check', 'accel-ppp']:
             root = security.patch_root(ROOT)/component
             record = json.loads((root/'provenance.json').read_text())
             self.assertEqual(record['files'], {str(p.relative_to(root)): sha(p.read_bytes())

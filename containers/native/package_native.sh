@@ -130,6 +130,7 @@ fi
     mk-build-deps --install --remove --tool 'apt-get -y --no-install-recommends' debian/control
     if [ "$BUILD_RECIPE" = vyos-1x ]; then
         python3 /src/native/security_native.py update-check .
+        python3 /src/native/security_native.py geoip .
         snapshot_git_import
         # Keep upstream build-time tests, but never build the optional on-image
         # smoketest toolkit, which carries fixed VPN/private-key test fixtures.

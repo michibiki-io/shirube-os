@@ -147,6 +147,7 @@ class KernelABI(unittest.TestCase):
                              'producer.geoip.replace_hook','producer.strip_policy.preserve_runtime_bindings',
                              'producer.boot_media.inspect'):
                     stack.enter_context(patch(name))
+                verify_geoip = stack.enter_context(patch('producer.geoip.verify_runtime'))
                 stack.enter_context(patch('producer.signing.build_keys',return_value=nullcontext({
                     'repository_home':root,'repository_public_key':public,'repository_fingerprint':'fixture'})))
                 stack.enter_context(patch.dict(sys.modules,{'repo_metadata':SimpleNamespace(
@@ -174,7 +175,12 @@ class KernelABI(unittest.TestCase):
                 self.assertEqual(signed,[(str(apt_release)+'.gpg',str(apt_release)),
                                          (str(apt_release.parent/'InRelease'),str(apt_release))])
                 self.assertEqual(extracted,['/boot/grub/efi.img',f'/live/vmlinuz-{release}',
-                                           f'/live/initrd.img-{release}','/live/filesystem.packages'])
+                                           f'/live/initrd.img-{release}','/live/filesystem.packages',
+                                           '/live/filesystem.squashfs'])
+                verify = root/'iso-work/verify'
+                verify_geoip.assert_called_once_with(
+                    verify/'filesystem.squashfs', verify/'geoip-root',
+                    root/'src/vyos-patches/security/geoip/runtime.json')
                 self.assertIn(f'linux-image-{release}',result['packages'])
 
     @unittest.skipUnless(shutil.which('dpkg-deb'),'dpkg-deb required')
