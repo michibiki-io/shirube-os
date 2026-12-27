@@ -1,0 +1,21 @@
+From 04d2524bc1661cb44005bd2fa9ca3cd33a0d844a Mon Sep 17 00:00:00 2001
+From: Viacheslav Hletenko <v.gletenko@vyos.io>
+Date: Fri, 10 Apr 2026 11:26:35 +0000
+Subject: [PATCH] T8459: Fix cron GeoIP update remove unexpected force option
+
+Remove unexpected `--force` option for the GeoIP update cron task
+
+  $ /usr/libexec/vyos/geoip-update.py --force
+  usage: geoip-update.py [-h] [--init]
+  geoip-update.py: error: unrecognized arguments: --force
+---
+ src/etc/cron.d/vyos-geoip | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/etc/cron.d/vyos-geoip b/src/etc/cron.d/vyos-geoip
+index 9bb38a85020..27d74ee8b41 100644
+--- a/src/etc/cron.d/vyos-geoip
++++ b/src/etc/cron.d/vyos-geoip
+@@ -1 +1 @@
+-30 4 * * 1 root sg vyattacfg "/usr/libexec/vyos/geoip-update.py --force" >/tmp/geoip-update.log 2>&1
++30 4 * * 1 root sg vyattacfg "/usr/libexec/vyos/geoip-update.py" >/tmp/geoip-update.log 2>&1

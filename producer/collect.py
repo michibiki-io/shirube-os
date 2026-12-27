@@ -637,7 +637,7 @@ def collect(rootfs, package_output, output, arch, version, work, *, material=Non
                     source_files = ()  # The complete preferred source is the signed archive.
                 else:
                     source_files=files(preferred_root)
-                    for member in ['security-patches.json','manifest.json']:
+                    for member in ['security-patches.json','geoip-patches.json','manifest.json']:
                         build_input=package_output/native_jobs[name]/member
                         if build_input.is_file():inputs.append((build_input,'native-build/'+member,'build_inputs'))
             elif kind=='kea':

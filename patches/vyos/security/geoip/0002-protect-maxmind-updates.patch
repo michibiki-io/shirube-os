@@ -1,0 +1,219 @@
+Subject: Protect MaxMind downloads and preserve valid country ranges
+
+--- a/python/vyos/geoip.py
++++ b/python/vyos/geoip.py
+@@ -1,13 +1,20 @@
++# Modified by michibiki-io for Shirube OS on 2026-12-27.
+ 
+ import csv
+ import gzip
+ import os
++import shutil
+ import sqlite3
+ import zipfile
+ 
++from base64 import b64encode
++from http.client import HTTPException
+ from io import TextIOWrapper
++from ipaddress import ip_network
+ from pathlib import Path
+ from time import strftime
++from urllib.parse import urlsplit
++from urllib.request import HTTPRedirectHandler, Request, build_opener
+ 
+ from vyos.remote import download
+ from vyos.template import is_ipv4, render
+@@ -34,17 +41,32 @@
+     except:
+         return False
+ 
+-def geoip_download_maxmind(account_id : str, license_key: str, lite : bool) -> bool:
+-    db_str = 'GeoLite2' if lite else 'GeoIP2'
+-    url = f'https://{account_id}:{license_key}@download.maxmind.com/geoip/databases/{db_str}-Country-CSV/download?suffix=zip'
+-    try:
+-        dirname = os.path.dirname(mm_database_raw)
+-        if not os.path.exists(dirname):
+-            os.mkdir(dirname)
+-
+-        download(mm_database_raw, url)
+-        return True
+-    except:
++class MaxMindRedirectHandler(HTTPRedirectHandler):
++    def redirect_request(self, req, fp, code, msg, headers, newurl):
++        if urlsplit(newurl).scheme.lower() != 'https':
++            raise ValueError('MaxMind download requires HTTPS')
++        return super().redirect_request(req, fp, code, msg, headers, newurl)
++
++
++def geoip_download_maxmind(account_id: str, license_key: str, lite: bool, *, path=None) -> bool:
++    edition = 'GeoLite2' if lite else 'GeoIP2'
++    url = f'https://download.maxmind.com/geoip/databases/{edition}-Country-CSV/download?suffix=zip'
++    target = Path(mm_database_raw if path is None else path)
++    try:
++        target.parent.mkdir(exist_ok=True)
++        request = Request(url)
++        credentials = b64encode(f'{account_id}:{license_key}'.encode('ascii')).decode('ascii')
++        # urllib excludes unredirected headers from every redirected request.
++        request.add_unredirected_header('Authorization', f'Basic {credentials}')
++        opener = build_opener(MaxMindRedirectHandler())
++        with opener.open(request, timeout=10) as response:
++            if response.status != 200:
++                return False
++            with target.open('wb') as output:
++                shutil.copyfileobj(response, output)
++        return True
++    except (OSError, ValueError, HTTPException):
++        # HTTP exceptions can include the signed redirect URL.
+         return False
+ 
+ # VyOS database
+@@ -105,23 +127,16 @@
+     except:
+         return False
+ 
+-def db_import_maxmind_ranges(replace=True, delete_file=False):
+-    if not os.path.exists(mm_database_raw):
+-        return False
+-
+-    if not zipfile.is_zipfile(mm_database_raw):
+-        return False
+-
+-    if not os.path.exists(geoip_database_path):
+-        return False
+-
+-    try:
+-        with zipfile.ZipFile(mm_database_raw, mode='r') as zip_fh:
++def db_import_maxmind_ranges(replace=True, delete_file=False, *, path=None):
++    archive = Path(mm_database_raw if path is None else path)
++    if not archive.is_file() or not os.path.exists(geoip_database_path):
++        return False
++
++    try:
++        with zipfile.ZipFile(archive) as zip_fh:
+             directory = os.path.dirname(zip_fh.namelist()[0])
+-            prefix = 'GeoLite2' if any(f.startswith('GeoLite2') for f in zip_fh.namelist()) else 'GeoIP2'
+-
+-            ipv4_file = f'{directory}/{prefix}-Country-Blocks-IPv4.csv'
+-            ipv6_file = f'{directory}/{prefix}-Country-Blocks-IPv6.csv'
++            prefix = 'GeoLite2' if directory.startswith('GeoLite2') else 'GeoIP2'
++
+             locations_file = f'{directory}/{prefix}-Country-Locations-en.csv'
+             locations_map = {}
+ 
+@@ -130,8 +145,9 @@
+                     reader = csv.DictReader(csv_fh)
+ 
+                     for row in reader:
+-                        id = row['geoname_id']
+-                        locations_map[id] = row['country_iso_code']
++                        country = row['country_iso_code']
++                        if country and len(country) == 2 and country.isascii() and country.isalpha():
++                            locations_map[row['geoname_id']] = country.lower()
+ 
+             with sqlite3.connect(geoip_database_path) as conn:
+                 cur = conn.cursor()
+@@ -139,37 +155,32 @@
+                 if replace:
+                     cur.execute('DELETE FROM geoip_ranges')
+ 
+-                with zip_fh.open(ipv4_file) as raw_csv_fh:
+-                    with TextIOWrapper(raw_csv_fh, encoding='utf-8') as csv_fh:
+-                        reader = csv.DictReader(csv_fh)
+-                        for row in reader:
+-                            id = row['geoname_id']
+-
+-                            if not id or id not in locations_map:
+-                                continue
+-
+-                            code = locations_map[id]
+-                            cur.execute('INSERT INTO geoip_ranges (country_code, range, version) VALUES (?, ?, 4)', (code.lower(), row['network']))
+-
+-                with zip_fh.open(ipv6_file) as raw_csv_fh:
+-                    with TextIOWrapper(raw_csv_fh, encoding='utf-8') as csv_fh:
+-                        reader = csv.DictReader(csv_fh)
+-                        for row in reader:
+-                            id = row['geoname_id']
+-
+-                            if not id or id not in locations_map:
+-                                continue
+-
+-                            code = locations_map[id]
+-                            cur.execute('INSERT INTO geoip_ranges (country_code, range, version) VALUES (?, ?, 6)', (code.lower(), row['network']))
+-
+-                conn.commit()
++                for version in (4, 6):
++                    blocks_file = f'{directory}/{prefix}-Country-Blocks-IPv{version}.csv'
++                    imported = 0
++                    with zip_fh.open(blocks_file) as raw_csv_fh:
++                        with TextIOWrapper(raw_csv_fh, encoding='utf-8') as csv_fh:
++                            for row in csv.DictReader(csv_fh):
++                                country = locations_map.get(row['geoname_id'])
++                                if not country:
++                                    continue
++                                network = ip_network(row['network'])
++                                if network.version != version:
++                                    raise ValueError('MaxMind CSV address family differs from filename')
++                                cur.execute(
++                                    'INSERT INTO geoip_ranges (country_code, range, version) VALUES (?, ?, ?)',
++                                    (country, str(network), version),
++                                )
++                                imported += 1
++                    if not imported:
++                        raise ValueError('MaxMind CSV contains no mapped ranges for an address family')
+ 
+         if delete_file:
+-            os.unlink(mm_database_raw)
+-
+-        return True
+-    except:
++            archive.unlink()
++
++        return True
++    except Exception:
++        # A failed import rolls back the SQLite transaction.
+         return False
+ 
+ def db_return_ranges(codes, version):
+--- a/src/helpers/geoip-update.py
++++ b/src/helpers/geoip-update.py
+@@ -1,4 +1,5 @@
+ #!/usr/bin/env python3
++# Modified by michibiki-io for Shirube OS on 2026-12-27.
+ #
+ # Copyright VyOS maintainers and contributors <maintainers@vyos.io>
+ #
+@@ -18,6 +19,8 @@
+ 
+ import argparse
+ import sys
++from pathlib import Path
++from tempfile import TemporaryDirectory
+ 
+ from vyos.configquery import ConfigTreeQuery
+ from vyos.geoip import geoip_download_dbip
+@@ -75,15 +78,17 @@
+         license_key = options['maxmind_license_key']
+         lite = 'maxmind_lite' in options
+ 
+-        print('Dowloading latest MaxMind database...')
+-        if not geoip_download_maxmind(account_id, license_key, lite):
+-            print('Failed to download, aborting.')
+-            sys.exit(1)
++        with TemporaryDirectory(prefix='vyos-maxmind-') as directory:
++            archive = Path(directory) / 'country.zip'
++            print('Downloading latest MaxMind database...')
++            if not geoip_download_maxmind(account_id, license_key, lite, path=archive):
++                print('Failed to download MaxMind database, aborting.')
++                sys.exit(1)
+ 
+-        print('Extracting database...')
+-        if not db_import_maxmind_ranges(delete_file=True):
+-            print('Failed to extract, aborting.')
+-            sys.exit(1)
++            print('Extracting database...')
++            if not db_import_maxmind_ranges(path=archive):
++                print('Failed to import MaxMind database, aborting.')
++                sys.exit(1)
+ 
+     if not geoip_update(firewall=firewall, policy=policy):
+         sys.exit(1)

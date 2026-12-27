@@ -74,9 +74,12 @@ def receipt(job, output, exported):
             raise ValueError('Native Dropbear PAM build patch differs')
         shutil.copyfile(pam_patch, exported/'dropbear-pam.patch')
         (exported/'debian-security-source.json').write_text(json.dumps(report, indent=2)+'\n')
-    security_component = {'frr': 'frr', 'vyos-1x': 'update-check'}.get(job.get('recipe'))
-    if security_component:
-        receipt = output/'source/shirube-corresponding-inputs'/('security-'+security_component)/'receipt.json'
+    receipts = {
+        'frr': {'frr': 'security-patches.json'},
+        'vyos-1x': {'update-check': 'security-patches.json', 'geoip': 'geoip-patches.json'},
+    }
+    for component, name in receipts.get(job.get('recipe'), {}).items():
+        receipt = output/'source/shirube-corresponding-inputs'/f'security-{component}'/'receipt.json'
         if not receipt.is_file():
-            raise ValueError('Missing package security patch receipt')
-        shutil.copy2(receipt, exported/'security-patches.json')
+            raise ValueError(f'Missing package security patch receipt for {component}')
+        shutil.copy2(receipt, exported/name)

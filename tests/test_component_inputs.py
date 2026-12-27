@@ -79,6 +79,13 @@ class ComponentInputTests(unittest.TestCase):
                     with self.mutate_file('containers/native/image.py'):
                         self.assertNotEqual(before, build_scope(self.project, stage, architecture, COMPILER, dependencies))
 
+    def test_geoip_backports_invalidate_native_compile_only(self):
+        before = self.scopes()
+        root = 'patches/vyos/security/geoip'
+        for name in ('0001-04d2524-geoip-cron.patch', '0002-protect-maxmind-updates.patch', 'runtime.json'):
+            with self.subTest(file=name), self.mutate_file(f'{root}/{name}'):
+                self.assert_changes(before, ('native',))
+
     def test_selected_locks_mutation_matrix(self):
         before = self.scopes()
         cases = [
