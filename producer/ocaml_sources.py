@@ -5,8 +5,9 @@ from pathlib import Path
 import re
 import subprocess
 import shutil
+import tempfile
 from .bundles import bundle
-from .sources import sha256
+from .sources import download, sha256
 
 
 # These packages declare compiler capabilities or system-library checks; their
@@ -49,6 +50,41 @@ def seed_download_cache(cache,destination):
             target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(path,target)
         count+=1
     return count
+
+
+def prepare_menhir_source(cache, lock):
+    """Seed the same archive used by all five pinned Menhir packages."""
+    cache = Path(cache)
+    label = f"Menhir {lock['version']}"
+    sha512 = lock['sha512']
+    md5 = lock['md5']
+    if not re.fullmatch('[0-9a-f]{128}', sha512) or not re.fullmatch('[0-9a-f]{32}', md5):
+        raise ValueError(f'{label}: invalid source checksums in lock')
+    relative = Path('sha512') / sha512[:2] / sha512
+    target = cache / relative
+
+    def verify(path):
+        for algorithm, expected in (('sha512', sha512), ('md5', md5)):
+            with path.open('rb') as stream:
+                if hashlib.file_digest(stream, algorithm).hexdigest() != expected:
+                    raise ValueError(f'{label}: {algorithm} checksum mismatch for source archive')
+
+    if target.is_symlink() or not target.resolve().is_relative_to(cache.resolve()):
+        raise ValueError(f'{label}: unsafe opam cache path')
+    if target.exists():
+        if not target.is_file():
+            raise ValueError(f'{label}: opam cache entry must be a regular file')
+        verify(target)
+        return target
+
+    url = 'https://opam.ocaml.org/cache/' + relative.as_posix()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temporary:
+        archive = Path(temporary) / 'menhir.tar.gz'
+        download(url, archive)
+        verify(archive)
+        archive.replace(target)
+    return target
 
 
 def retain(root,destination,work,source_files):
