@@ -1,15 +1,22 @@
 """Source retention checks; fixtures do not establish component license clearance."""
+from contextlib import redirect_stderr
 import hashlib
+from http.client import IncompleteRead
 import io
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
+from containers import native
+from containers.native import security_native
 from producer.collect import files
+from producer.compile_native import prepare
 from producer.ocaml_sources import prepare_menhir_source, retain, seed_download_cache
 
 
@@ -51,6 +58,7 @@ class OcamlSourceTests(unittest.TestCase):
             (lock, b'<html>Busy</html>', None, ValueError, 'sha512 checksum mismatch'),
             ({**lock, 'md5': '0'*32}, content, None, ValueError, 'md5 checksum mismatch'),
             (lock, b'partial', OSError('connection dropped'), OSError, 'connection dropped'),
+            (lock, b'partial', IncompleteRead(b'partial'), IncompleteRead, 'IncompleteRead'),
         )
         for manifest, payload, error, error_type, message in cases:
             with self.subTest(message=message), tempfile.TemporaryDirectory() as tmp:
@@ -65,6 +73,31 @@ class OcamlSourceTests(unittest.TestCase):
                     with self.assertRaisesRegex(error_type, message):
                         prepare_menhir_source(cache, manifest)
                 self.assertEqual(list((cache/relative).parent.iterdir()), [])
+
+    def test_native_prepare_labels_incomplete_menhir_response(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            lock = base/'src/source-lock.json'
+            lock.parent.mkdir()
+            lock.write_text(json.dumps({'menhir_source': self.menhir_lock(b'source')}))
+            stderr = io.StringIO()
+
+            def download_interrupted(url, archive):
+                archive.write_bytes(b'partial source')
+                raise IncompleteRead(b'partial source')
+
+            with (
+                patch.dict(sys.modules, {'native': native, 'native.security_native': security_native}),
+                patch('producer.compile_native.Path', side_effect=lambda path: base/path.lstrip('/')),
+                patch('producer.ocaml_sources.download', side_effect=download_interrupted),
+                redirect_stderr(stderr),
+            ):
+                with self.assertRaises(IncompleteRead):
+                    prepare([{'recipe': 'vyos-1x'}], base/'sources', 'amd64')
+            self.assertIn('OCAML MENHIR SOURCE: preparation failed for 20260209: IncompleteRead',
+                          stderr.getvalue())
+            cache = base/'opt/opam/download-cache'
+            self.assertFalse(any(path.is_file() for path in cache.rglob('*')))
 
     @unittest.skipUnless(shutil.which('opam'), 'opam client required')
     def test_opam_consumes_sha512_entry_with_md5_first_and_network_disabled(self):

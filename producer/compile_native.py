@@ -1,4 +1,5 @@
 """native compile source/export recipe. Copyright (c) 2026 michibiki.io; MIT."""
+from http.client import HTTPException
 import json
 from pathlib import Path
 import shutil
@@ -61,8 +62,9 @@ def prepare(jobs, sources, architecture):
         menhir = json.loads(Path('/src/source-lock.json').read_text())['menhir_source']
         try:
             prepare_menhir_source(opam_cache, menhir)
-        except (OSError, ValueError) as error:
-            print(f"OCAML MENHIR SOURCE: preparation failed for {menhir['version']}: {error}",
+        except (HTTPException, OSError, ValueError) as error:
+            print(f"OCAML MENHIR SOURCE: preparation failed for {menhir['version']}: "
+                  f"{type(error).__name__}: {error}",
                   file=sys.stderr, flush=True)
             raise
         print(f"OCAML MENHIR SOURCE: verified {menhir['version']}", flush=True)
