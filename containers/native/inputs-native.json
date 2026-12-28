@@ -100,7 +100,8 @@
   "external": [],
   "lock_values": [
     "dropbear",
-    "http_api"
+    "http_api",
+    "menhir_source"
   ],
   "trees": [
     "patches/vyos/security/frr",

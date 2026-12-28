@@ -96,6 +96,7 @@ class ComponentInputTests(unittest.TestCase):
             ('containers/native/external-sources.lock.json', ('i2util',), ('runtime',)),
             ('containers/native/external-sources.lock.json', ('nat-rtsp',), ('kernel',)),
             ('source-lock.json', ('kea_build_tool',), ('kea',)),
+            ('source-lock.json', ('menhir_source',), ('native',)),
             ('source-lock.json', ('go',), ('runtime', 'kernel')),
             ('source-lock.json', ('go_dependency_overrides', 'telegraf'), ('runtime',)),
             ('source-lock.json', ('go_notice_overrides',), ('runtime', 'kernel')),

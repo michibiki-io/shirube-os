@@ -1,8 +1,10 @@
 """native compile source/export recipe. Copyright (c) 2026 michibiki.io; MIT."""
+from http.client import HTTPException
 import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from .source_selectors import files, tracked_source_files
 from .native_stages import copy_selected, snapshot_files
 from .sources import sha256
@@ -52,9 +54,20 @@ def prepare(jobs, sources, architecture):
     if default.is_file():
         console='ttyAMA0' if architecture=='arm64' else 'ttyS0'
         default.write_text('// Modified by michibiki-io for Shirube OS on 2026-11-08.\ninterfaces {\n ethernet eth0 { address dhcp }\n loopback lo {}\n}\nsystem {\n host-name shirube-os\n console { device '+console+' { speed 115200 } }\n}\n')
-    from producer.ocaml_sources import seed_download_cache
-    cached=seed_download_cache(Path('/public-inputs/opam-download-cache'),Path('/opt/opam/download-cache'))
+    from producer.ocaml_sources import prepare_menhir_source, seed_download_cache
+    opam_cache = Path('/opt/opam/download-cache')
+    cached=seed_download_cache(Path('/public-inputs/opam-download-cache'),opam_cache)
     if cached:print('OCAML INPUT CACHE: '+str(cached)+' verified public sources',flush=True)
+    if any(job.get('recipe') == 'vyos-1x' for job in jobs):
+        menhir = json.loads(Path('/src/source-lock.json').read_text())['menhir_source']
+        try:
+            prepare_menhir_source(opam_cache, menhir)
+        except (HTTPException, OSError, ValueError) as error:
+            print(f"OCAML MENHIR SOURCE: preparation failed for {menhir['version']}: "
+                  f"{type(error).__name__}: {error}",
+                  file=sys.stderr, flush=True)
+            raise
+        print(f"OCAML MENHIR SOURCE: verified {menhir['version']}", flush=True)
 
 
 def receipt(job, output, exported):

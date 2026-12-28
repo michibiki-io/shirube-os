@@ -90,6 +90,11 @@
     "commit": "d74e2449deccd679e0a28814bfc75ba47656a7b2",
     "compiler": "4.14.2"
   },
+  "menhir_source": {
+    "version": "20260209",
+    "sha512": "aafad186f328ae8dd4cc69af0f30c1a0b208cf5148a7a94c150099be03838503c5ec12918de26cd7f794b5a72f114bc1bae8d81058bd0ea10372a3b06818687e",
+    "md5": "e993231085db95ab011ffe0cd606d9dd"
+  },
   "pyhumps": {
     "version": "3.8.0",
     "wheel_sha256": "060e1954d9069f428232a1adda165db0b9d8dfdce1d265d36df7fbff540acfd6",
